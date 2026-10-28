@@ -61,6 +61,9 @@ extern   "C" {
 #define NX_CRYPTO_SHA224_ICV_LEN_IN_BITS    224
 #define NX_CRYPTO_SHA256_ICV_LEN_IN_BITS    256
 
+#ifndef NX_SHA_USER_CONTEXT_BUFFER
+#define NX_SHA_USER_CONTEXT_BUFFER          1
+#endif
 /* Define the control block structure for backward compatibility. */
 #define NX_SHA256                               NX_CRYPTO_SHA256
 
@@ -79,6 +82,8 @@ typedef struct NX_CRYPTO_SHA256_STRUCT
                                                         /*   accumulated until a full block         */
                                                         /*   can be processed.                      */
     ULONG nx_sha256_word_array[64];                     /* Working 64 word array.                   */
+
+    UCHAR nx_sha256_user_context[NX_SHA_USER_CONTEXT_BUFFER];
 } NX_CRYPTO_SHA256;
 
 
