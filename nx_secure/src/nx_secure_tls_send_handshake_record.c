@@ -1,14 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
+// Portions of this file were generated with AI assistance.
 
 /**************************************************************************/
 /**************************************************************************/
@@ -30,7 +31,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_send_handshake_record                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -64,16 +65,6 @@
 /*    _nx_secure_tls_server_handshake       TLS server state machine      */
 /*    _nx_secure_tls_session_start          Start TLS session             */
 /*    _nx_secure_tls_session_renegotiate    Renegotiate TLS session       */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            verified memcpy use cases,  */
-/*                                            released packet securely,   */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_tls_send_handshake_record(NX_SECURE_TLS_SESSION *tls_session,
@@ -138,6 +129,18 @@ UINT       buffer_offset;
             if (handshake_type == NX_SECURE_TLS_CLIENT_HELLO)
 #endif /* (NX_SECURE_TLS_TLS_1_3_ENABLED) */
             {
+
+                /* The whole message has to be cached: it is hashed once a ciphersuite
+                   fixes the hash method, and a partial copy would hash to the wrong
+                   transcript rather than fail here. */
+                if ((buffer_offset > NX_SECURE_TLS_HANDSHAKE_CACHE_SIZE) ||
+                    ((NX_SECURE_TLS_HANDSHAKE_CACHE_SIZE - buffer_offset) < length))
+                {
+
+                    /* Handshake cache too small. */
+                    return(NX_SECURE_TLS_PACKET_BUFFER_TOO_SMALL);
+                }
+
                 NX_SECURE_MEMCPY(&tls_session->nx_secure_tls_key_material.nx_secure_tls_handshake_cache[buffer_offset], /* lgtm[cpp/banned-api-usage-required-any] */
                                  current_packet -> nx_packet_prepend_ptr, (UINT)length); /* Use case of memcpy is verified. */
 

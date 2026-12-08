@@ -1,5 +1,16 @@
-/* This is a small demo of NetX FTP on the high-performance NetX TCP/IP stack.  This demo 
-   relies on ThreadX, NetX, and FileX to show a simple file transfer from the server 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* This is a small demo of NetX FTP on the high-performance NetX TCP/IP stack.  This demo
+   relies on ThreadX, NetX, and FileX to show a simple file transfer from the server
    to client, and a directory listing get, in passive transfer mode (PASV).  */
 
 
@@ -473,7 +484,7 @@ UINT        status;
         error_counter++;
     }
 
-    /* This does not send a command. The data socket is closed and the client state set to CONNECTED.  
+    /* This does not send a command. The data socket is closed and the client state set to CONNECTED.
        The server initiates closing the file. */
     status =  nx_ftp_client_file_close(&ftp_client, NX_IP_PERIODIC_RATE);
 

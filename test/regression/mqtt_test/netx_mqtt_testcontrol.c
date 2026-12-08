@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This is the test control routine the NetX TCP/IP stack.  All tests are dispatched from this routine.  */
 
 #include "tx_api.h"
@@ -85,6 +96,7 @@ void    netx_mqtt_client_connack_error_application_define(void *);
 void    netx_mqtt_client_branch_application_define(void *);
 void    netx_mqtt_websocket_non_block_test_application_define(void *);
 void    netx_mqtt_websocket_block_test_application_define(void *);
+void    netx_mqtt_tls_to_plain_reconnect_application_define(void *);
 #ifdef CTEST
 void    test_application_define(void *);
 #endif
@@ -131,6 +143,7 @@ TEST_ENTRY  test_control_tests[] =
     {netx_mqtt_client_branch_application_define, TEST_TIMEOUT_LOW},
     {netx_mqtt_websocket_non_block_test_application_define, TEST_TIMEOUT_LOW},
     {netx_mqtt_websocket_block_test_application_define, TEST_TIMEOUT_LOW},
+    {netx_mqtt_tls_to_plain_reconnect_application_define, TEST_TIMEOUT_LOW},
 #endif /* CTEST */
 
     {TX_NULL, TEST_TIMEOUT_LOW},
@@ -212,7 +225,7 @@ void    tx_application_define(void *first_unused_memory)
     test_free_memory_ptr = pointer;
 }
 
-/* Define the test control thread.  This thread is responsible for dispatching all of the 
+/* Define the test control thread.  This thread is responsible for dispatching all of the
 tests in the ThreadX test suite.  */
 
 void  test_control_thread_entry(ULONG thread_input)

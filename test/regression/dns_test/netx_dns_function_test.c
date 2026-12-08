@@ -1,3 +1,15 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+
 /* This NetX test concentrates on the basic UDP operation.  */
 
 
@@ -172,12 +184,12 @@ CHAR    *pointer;
         
 #ifdef NX_DNS_CLIENT_USER_CREATE_PACKET_POOL   
 
-    /* Create the packet pool for the DNS Client to send packets. 
+    /* Create the packet pool for the DNS Client to send packets.
 
-        If the DNS Client is configured for letting the host application create 
+        If the DNS Client is configured for letting the host application create
         the DNS packet pool, (see NX_DNS_CLIENT_USER_CREATE_PACKET_POOL option), see
-       nx_dns_create() for guidelines on packet payload size and pool size. 
-       packet traffic for NetX Duo processes. 
+       nx_dns_create() for guidelines on packet payload size and pool size.
+       packet traffic for NetX Duo processes.
     */
     status =  nx_packet_pool_create(&client_pool, "DNS Client Packet Pool", NX_DNS_PACKET_PAYLOAD, pointer, NX_DNS_PACKET_POOL_SIZE);
 
@@ -1333,7 +1345,9 @@ NX_DNS_NS_ENTRY *nx_dns_ns_entry_ptr8;
     printf("NetX Test:   DNS NS&A Type Ti Com New API Record Multi NS Test.........");
 
     /* Secd DNS NS query, and record the multiple name server info. */
-    status = nx_dns_domain_name_server_get(&client_dns, (UCHAR *)"ti.com", &record_buffer[0], 200, &record_count, 4 * NX_IP_PERIODIC_RATE);
+    status = nx_dns_domain_name_server_get(&client_dns, (UCHAR *)"ti.com", &record_buffer[0],
+                                           (UINT)sizeof(record_buffer), &record_count,
+                                           4 * NX_IP_PERIODIC_RATE);
     
     /* Check the record buffer.  */
     nx_dns_ns_entry_ptr1 = (NX_DNS_NS_ENTRY *)record_buffer;  

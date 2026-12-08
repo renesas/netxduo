@@ -1,10 +1,21 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 12.17 TCP MUST be prepared to handle an illegal option length for MSS, in a SYN,ACK segment, without crashing.  */
 
 /* Procedure
 
    1. Client sends SYN to server and server returns SYN+ACK.
    2. When client receives SYN+ACK packet, modify the length of MSS in 'my_tcp_packet_receive_12_17'.
-   3. Pass the SYN+ACK packet to the default function .        
+   3. Pass the SYN+ACK packet to the default function .
    4. Check whether the connection is reset  */
 
 #include   "tx_api.h"

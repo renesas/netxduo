@@ -1,13 +1,13 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
 /**************************************************************************/
 /**************************************************************************/
@@ -37,7 +37,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_icmpv6_process_ra                               PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -70,22 +70,6 @@
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_icmpv6_packet_process             Main ICMP packet pocess       */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), improved */
-/*                                            option length verification, */
-/*                                            resulting in version 6.1    */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            added internal ip address   */
-/*                                            change notification,        */
-/*                                            resulting in version 6.1.11 */
-/*  10-31-2023     Bo Chen                  Modified comment(s), improved */
-/*                                            packet length verification, */
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID _nx_icmpv6_process_ra(NX_IP *ip_ptr, NX_PACKET *packet_ptr)
@@ -260,6 +244,16 @@ UINT                          interface_index;
     /* Going through the rest of the packet options. */
     while (packet_length > 0)
     {
+
+        /* An option length of zero advances this walk by nothing and subtracts
+           nothing from its counter, so the loop would never end. The validator
+           rejects it; it is rejected here as well, because this walk trusts the
+           validator's guarantee about an area the validator may not have seen. */
+        if (option_ptr -> nx_icmpv6_option_length == 0)
+        {
+            _nx_packet_release(packet_ptr);
+            return;
+        }
 
         /* If there are prefix info options, we pick the last one. */
 

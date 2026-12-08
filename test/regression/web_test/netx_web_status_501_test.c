@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This case tests status 501.
  * If the method is unrecognized or not implemented by the origin server,
  * should repond 501.
@@ -81,8 +92,8 @@ static UINT loop = 1;
 extern UINT _nx_web_http_client_receive(NX_WEB_HTTP_CLIENT *client_ptr, NX_PACKET **packet_ptr, ULONG wait_option);
 extern UINT _nx_web_http_client_send(NX_WEB_HTTP_CLIENT *client_ptr, NX_PACKET *packet_ptr, ULONG wait_option);
 
-/* This is a HTTP get packet captured by wireshark. 
- * curl 192.168.0.123 
+/* This is a HTTP get packet captured by wireshark.
+ * curl 192.168.0.123
  * GET: pkt[54] = 0x47, pkt[55] = 0x45, pkt[56] = 0x54
  * AET: pkt[54] = 'A' , pkt[55] = 0x45, pkt[56] = 0x54
  * */
@@ -395,7 +406,7 @@ UINT            server_port = NX_WEB_HTTP_SERVER_PORT;
                     512,                          // Sector size
                     8,                            // Sectors per cluster
                     1,                            // Heads
-                    1);                           // Sectors per track   
+                    1);                           // Sectors per track
     
     /* Open the RAM disk.  */
     status = fx_media_open(&ram_disk, "RAM DISK", _fx_ram_driver, ram_disk_memory, media_memory, sizeof(media_memory)) ;

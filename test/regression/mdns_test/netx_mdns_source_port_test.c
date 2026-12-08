@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include   "tx_api.h"
 #include   "nx_api.h"
 #include   "nx_ram_network_driver_test_1500.h"
@@ -199,7 +210,7 @@ NX_MDNS_SERVICE service;
         error_counter++;
 
     /* Sleep one second and check whether RR is stored. */
-    /* Multicast DNS implementations MUST silently ignore any 
+    /* Multicast DNS implementations MUST silently ignore any
        Multicast DNS responses they receive where the source UDP port is not 5353. */
     tx_thread_sleep(100);
 

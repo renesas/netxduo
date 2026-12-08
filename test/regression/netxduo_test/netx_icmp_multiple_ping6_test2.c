@@ -1,7 +1,18 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the ICMPv6 ping operation.  */
 /*
   thread 0 send ICMPv6 Echo Request to the existent IP address IP_ADDRESS(1, 2, 3, 5),
-  thread 1 send ICMPv6 Echo Request to the existent IP address IP_ADDRESS(1, 2, 3, 5),                                           
+  thread 1 send ICMPv6 Echo Request to the existent IP address IP_ADDRESS(1, 2, 3, 5),
   Delay the first ICMPv6 Echo Reply in driver, let thread 1 first receive the ICMPv6 Echo Reply before thread 0 receive the ICMPv6 Echo Reply.
 */
 

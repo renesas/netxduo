@@ -1,8 +1,19 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 1.02 TCP MUST move on to ESTABLISHED state after receiving ACK in SYN-RCVD state.  */
 
 /* Procedure
    1. Client sends a SYN packet.
-   2. Server receives the SYN packet and replies a SYN + ACK packet. 
+   2. Server receives the SYN packet and replies a SYN + ACK packet.
    3. Client receives the SYN + ACK packet and replies an ACK packet.
    4. Check the state of server is SYN_RCVD.
    5. Check the packet is a ACK one.

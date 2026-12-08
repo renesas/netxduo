@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates when one thread is sending data, another thread disconnect the socket.  */
 
 #include   "tx_api.h"
@@ -178,7 +189,7 @@ NX_PACKET   *my_packet;
         }
     }
 
-    /* Cover nx_tcp_socket_send_internal.c 
+    /* Cover nx_tcp_socket_send_internal.c
        [+ -] line 837 if (preempted == NX_TRUE) */
     tx_thread_resume(&thread_test);
     status = nx_tcp_socket_send(&client_socket, my_packet, 5 * NX_IP_PERIODIC_RATE);
@@ -230,7 +241,7 @@ NX_PACKET   *my_packet;
         error_counter++;
     }
 
-    /* Cover nx_tcp_socket_send_internal.c 
+    /* Cover nx_tcp_socket_send_internal.c
        [+ -] line 1072 if (socket_ptr -> nx_tcp_socket_zero_window_probe_has_data == NX_FALSE) */
     status = nx_tcp_socket_send(&client_socket, my_packet, NX_NO_WAIT);
     if (status == NX_SUCCESS)
@@ -238,7 +249,7 @@ NX_PACKET   *my_packet;
         error_counter++;
     }
 
-    /* Cover nx_tcp_socket_send_internal.c 
+    /* Cover nx_tcp_socket_send_internal.c
        [+ -] line 846 if (send_packet != packet_ptr) */
     tx_thread_resume(&thread_test);
     status = nx_tcp_socket_send(&client_socket, my_packet, 5 * NX_IP_PERIODIC_RATE);

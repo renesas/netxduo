@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -29,7 +31,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_session_create_ext                   PORTABLE C      */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -70,32 +72,6 @@
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s), and      */
-/*                                            fixed race condition for    */
-/*                                            multithread transmission,   */
-/*                                            added ECC initialization,   */
-/*                                            fixed renegotiation bug,    */
-/*                                            resulting in version 6.1    */
-/*  01-31-2022     Timothy Stapko           Modified comment(s), and      */
-/*                                            added null pointer checking,*/
-/*                                            resulting in version 6.1.10 */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            added null pointer checking,*/
-/*                                            removed unused code,        */
-/*                                            resulting in version 6.1.11 */
-/*  10-31-2022     Yanwu Cai                Modified comment(s), and added*/
-/*                                            custom secret generation,   */
-/*                                            resulting in version 6.2.0  */
-/*  03-08-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            fixed compiler errors when  */
-/*                                            x509 is disabled,           */
-/*                                            resulting in version 6.2.1  */
 /*                                                                        */
 /**************************************************************************/
 
@@ -864,6 +840,13 @@ ULONG metadata_size_sha256 = 0;
                               max_handshake_hash_metadata_size +
                               max_handshake_hash_scratch_size;
 
+#ifndef NX_SECURE_DISABLE_X509
+
+    /* The CertificateVerify signature working buffers are per-session, so they are carved from
+       the metadata area as well. */
+    max_total_metadata_size += NX_SECURE_TLS_CERTIFICATE_VERIFY_SCRATCH_SIZE;
+#endif
+
     /* Check if the caller provided enough metadata space. */
     if (max_total_metadata_size > metadata_size)
     {
@@ -893,6 +876,15 @@ ULONG metadata_size_sha256 = 0;
 
     /* Now allocate cipher metadata space from our calculated numbers above. */
     offset = 0;
+
+#ifndef NX_SECURE_DISABLE_X509
+
+    /* CertificateVerify signature working buffers. Placed first because the scratch size is a
+       multiple of four, which keeps the alignment of every region that follows unchanged. */
+    tls_session -> nx_secure_tls_certificate_verify_scratch = &metadata_area[offset];
+    tls_session -> nx_secure_tls_certificate_verify_scratch_size = NX_SECURE_TLS_CERTIFICATE_VERIFY_SCRATCH_SIZE;
+    offset += NX_SECURE_TLS_CERTIFICATE_VERIFY_SCRATCH_SIZE;
+#endif
 
     /* Handshake hash metadata. */
 #if (NX_SECURE_TLS_TLS_1_0_ENABLED || NX_SECURE_TLS_TLS_1_1_ENABLED)

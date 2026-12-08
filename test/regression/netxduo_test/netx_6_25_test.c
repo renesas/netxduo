@@ -1,8 +1,19 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 6.25 If RECEIVE call arrives on state LAST-ACK, TCP MUST return "error: connection closing".  */
 
 /* Procedure
    1. Connection.
-   2. Server calls disconnect command and sends a FIN packet.  
+   2. Server calls disconnect command and sends a FIN packet.
    3. Client replies an ACK packet and calls disconnect command.
    4. Client calls receive command.
    5. Check the state of client is LAST_ACK and TCP return NX_NOT_CONNECTED.  */

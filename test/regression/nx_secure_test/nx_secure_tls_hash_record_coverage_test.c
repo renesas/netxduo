@@ -1,3 +1,15 @@
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include <stdio.h>
 
 #include "nx_secure_tls_api.h"
@@ -100,7 +112,7 @@ ULONG sequence_num[NX_SECURE_TLS_SEQUENCE_NUMBER_SIZE];
 
     nx_system_initialize();
 
-    status = nx_packet_pool_create(&pool_0, "NetX Main Packet Pool", 32,  (ULONG*)(((int)packet_pool_area + 4) & ~4) , NX_PACKET_POOL_SIZE);
+    status = nx_packet_pool_create(&pool_0, "NetX Main Packet Pool", 32,  (ULONG*)(((ALIGN_TYPE)packet_pool_area + 4) & ~4) , NX_PACKET_POOL_SIZE);
     status = nx_packet_allocate(&pool_0, &packet1_ptr, 0, NX_NO_WAIT);
     status = nx_packet_allocate(&pool_0, &packet2_ptr, 0, NX_NO_WAIT);
 
@@ -163,4 +175,3 @@ ULONG sequence_num[NX_SECURE_TLS_SEQUENCE_NUMBER_SIZE];
     nx_packet_pool_delete(&pool_0);
 
 }
-

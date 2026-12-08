@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the basic IP operation.  */
 
 #include   "nxd_mqtt_client.h"
@@ -171,7 +182,7 @@ UCHAR       message[4];
     if(status != NXD_MQTT_INVALID_PARAMETER)
         SET_ERROR_COUNTER(&error_counter, __FILE__, __LINE__);
 
-    /* MQTT 5.10sp4:  The following test was removed because MQTT shall 
+    /* MQTT 5.10sp4:  The following test was removed because MQTT shall
        allow user name being set and password not being set. */
 #if 0
     status = nxd_mqtt_client_login_set(&my_client, "username", 8, NX_NULL, 0);

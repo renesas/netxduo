@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This is a small demo of DHCP Client for the high-performance NetX IP stack.  */
 
 #include   "tx_api.h"
@@ -297,11 +308,11 @@ NX_PACKET   *my_packet;
             tx_thread_sleep(NX_IP_PERIODIC_RATE);
         }
     
-        /* Use this API to send a message to the server, e.g. a DECLINE if the IP address is owned by another host. 
+        /* Use this API to send a message to the server, e.g. a DECLINE if the IP address is owned by another host.
         nx_dhcp_send_request(&dhcp_client, NX_DHCP_TYPE_DHCPDECLINE);
         */
 
-        /* Use this API to release an IP address if the host is switching networks or running the host through DHCP cycles. 
+        /* Use this API to release an IP address if the host is switching networks or running the host through DHCP cycles.
         nx_dhcp_release(&dhcp_client);
         */
     

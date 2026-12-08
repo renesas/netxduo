@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -42,7 +43,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcp_packet_send_control                         PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -77,17 +78,6 @@
 /*    _nx_tcp_packet_send_fin               Send FIN packet               */
 /*    _nx_tcp_packet_send_rst               Send RST packet               */
 /*    _nx_tcp_packet_send_probe             Send zero window probe packet */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  12-31-2023     Yajun Xia                Modified comment(s),          */
-/*                                            supported VLAN,             */
-/*                                            resulting in version 6.4.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_tcp_packet_send_control(NX_TCP_SOCKET *socket_ptr, ULONG control_bits, ULONG tx_sequence,
@@ -134,13 +124,16 @@ ULONG          window_size;
 #endif /* NX_ENABLE_TCP_WINDOW_SCALING */
     }
 
-#ifdef NX_ENABLE_TCP_WINDOW_SCALING
-    /* Make sure the window_size is less than 0xFFFF. */
-    if (window_size > 0xFFFF)
+    /* The window is ORed into the header word unmasked. A wrapped (negative)
+       window advertises zero instead of overwriting the data offset and flags.  */
+    if ((INT)socket_ptr -> nx_tcp_socket_rx_window_current < 0)
+    {
+        window_size = 0;
+    }
+    else if (window_size > 0xFFFF)
     {
         window_size = 0xFFFF;
     }
-#endif /* NX_ENABLE_TCP_WINDOW_SCALING */
 
 #ifdef NX_IPSEC_ENABLE
     /* Get data offset from socket directly. */

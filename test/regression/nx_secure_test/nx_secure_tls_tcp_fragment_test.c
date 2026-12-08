@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include   "tx_api.h"
 #include   "nx_api.h"
 #include   "nx_tcp.h"
@@ -459,7 +470,7 @@ UINT       status;
 /* Timestamp function - should return Unix time formatted 32-bit integer. */
 static ULONG tls_timestamp_function(void)
 {
-    // Return a fixed epoch - 1500939067 seconds = 07/24/2017 @ 11:31pm (UTC) 
+    // Return a fixed epoch - 1500939067 seconds = 07/24/2017 @ 11:31pm (UTC)
     return(0x5976833BL); 
 }
 

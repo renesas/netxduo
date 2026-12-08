@@ -1,5 +1,16 @@
-/* 
-   This tests POP3 client process abnormal packet.  
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/*
+   This tests POP3 client process abnormal packet.
  */
 
 #include  "tx_api.h"
@@ -56,7 +67,7 @@ UCHAR   *free_memory_pointer;
 
     free_memory_pointer =  free_memory_pointer + DEMO_STACK_SIZE;
 
-    /* The demo client username and password is the authentication 
+    /* The demo client username and password is the authentication
        data used when the server attempts to authentication the client. */
 
     /* Create Client packet pool. */

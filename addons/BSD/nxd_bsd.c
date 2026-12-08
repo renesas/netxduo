@@ -1,15 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
-
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 /**************************************************************************/
 /**                                                                       */
 /** BSD 4.3 Socket API Compatible Interface to NetX Duo                   */
@@ -140,6 +139,7 @@ static UINT nx_bsd_isxdigit(UCHAR c);
 /* Standard BSD callback functions to register with NetX Duo. */
 
 static VOID  nx_bsd_tcp_receive_notify(NX_TCP_SOCKET *socket_ptr);
+static VOID  nx_bsd_tcp_exception_notify(NX_TCP_SOCKET *socket_ptr);
 static VOID  nx_bsd_tcp_socket_disconnect_notify(NX_TCP_SOCKET *socket_ptr);
 static VOID  nx_bsd_udp_receive_notify(NX_UDP_SOCKET *socket_ptr);
 #ifdef NX_ENABLE_IP_RAW_PACKET_FILTER
@@ -153,6 +153,10 @@ static VOID  nx_bsd_tcp_establish_notify(NX_TCP_SOCKET *socket_ptr);
 #endif /* NX_DISABLE_EXTENDED_NOTIFY_SUPPORT */
 static VOID  nx_bsd_select_wakeup(UINT sock_id, UINT fdsets);
 static VOID  nx_bsd_set_error_code(NX_BSD_SOCKET *bsd_socket_ptr, UINT status_code);
+static UINT  nx_bsd_tcp_oob_packet_process(NX_BSD_SOCKET *bsd_socket_ptr, NX_PACKET *packet_ptr);
+static VOID  nx_bsd_tcp_oob_data_process(NX_BSD_SOCKET *bsd_socket_ptr, UINT scan_queue);
+static INT   nx_bsd_tcp_oob_data_get(NX_BSD_SOCKET *bsd_socket_ptr, struct nx_bsd_iovec *iov, size_t iovlen,
+                                     INT flags);
 static VOID  nx_bsd_udp_packet_received(INT sockID, NX_PACKET *packet_ptr);
 static UINT  nx_bsd_tcp_syn_received_notify(NX_TCP_SOCKET *socket_ptr, NX_PACKET *packet_ptr);
 static INT   nx_bsd_tcp_create_listen_socket(INT master_sockid, INT backlog);
@@ -164,24 +168,26 @@ static VOID  _nxd_bsd_ipv4_packet_send(NX_PACKET *packet_ptr);
 static INT   nx_bsd_send_internal(INT sockID, const CHAR *msg, INT msgLength, INT flags,
                                   NXD_ADDRESS *dst_address, USHORT dst_port, UINT local_interface_index);
 static INT   nx_bsd_recv_internal(INT sockID, struct nx_bsd_iovec *iov, size_t iovlen, INT flags,
-                                  struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen);
+                                  struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen,
+                                  struct nx_bsd_sockaddr *toAddr, INT *toAddrLen);
 #ifdef FEATURE_NX_IPV6
 static VOID  _nxd_bsd_ipv6_packet_send(NX_PACKET *packet_ptr, ULONG *src_addr, ULONG *dest_addr);
 #endif /* FEATURE_NX_IPV6 */
 
+static INT   nx_bsd_inet_pton_ipv4(const CHAR *address_buffer_ptr, struct nx_bsd_in_addr *addr);
 static INT   inet_ntoa_internal(const VOID *src, CHAR *dst, ULONG dst_size);
 static INT   bsd_string_to_number(const CHAR *string, UINT *number);
 static ULONG _nx_bsd_string_length(CHAR * string);
 
 #ifdef NX_BSD_RAW_PPPOE_SUPPORT
 static INT   nx_bsd_pppoe_internal_sendto(NX_BSD_SOCKET *bsd_socket_ptr, CHAR *msg, INT msgLength,
-                                          INT flags,  struct nx_bsd_sockaddr* destAddr, INT destAddrLen);
+                                          INT flags, const struct nx_bsd_sockaddr* destAddr, INT destAddrLen);
 static UINT  nx_bsd_socket_create_id = 0;
 #endif /* NX_BSD_RAW_PPPOE_SUPPORT */
 
 #ifdef NX_BSD_RAW_SUPPORT
 static INT   _nx_bsd_hardware_internal_sendto(NX_BSD_SOCKET *bsd_socket_ptr, CHAR *msg, INT msgLength,
-                                              INT flags,  struct nx_bsd_sockaddr* destAddr, INT destAddrLen);
+                                              INT flags, const struct nx_bsd_sockaddr* destAddr, INT destAddrLen);
 static VOID  _nx_bsd_hardware_packet_received(NX_PACKET *packet_ptr, UCHAR *consumed);
 #ifdef NX_ENABLE_VLAN
 static UINT  _nx_bsd_ethernet_receive_notify(NX_IP *ip_ptr, UINT interface_index, NX_PACKET *packet_ptr,
@@ -217,7 +223,7 @@ static struct NX_BSD_SERVICE_LIST  *_nx_bsd_serv_list_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    bsd_initialize                                      PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -259,20 +265,6 @@ static struct NX_BSD_SERVICE_LIST  *_nx_bsd_serv_list_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Start-up code                                                       */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*  12-31-2023     Yanwu Cai                Modified comment(s), and      */
-/*                                            added nx_link layer,        */
-/*                                            resulting in version 6.4.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_initialize(NX_IP *default_ip, NX_PACKET_POOL *default_pool, CHAR *bsd_thread_stack_area,
@@ -480,7 +472,7 @@ ULONG       info;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_timeout_process                              PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -508,14 +500,6 @@ ULONG       info;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    ThreadX                                                             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID nx_bsd_timeout_process()
@@ -642,7 +626,7 @@ NX_BSD_SOCKET  *bsd_socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_thread_entry                                 PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -669,14 +653,6 @@ NX_BSD_SOCKET  *bsd_socket_ptr;
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 
 #ifndef NX_BSD_TIMEOUT_PROCESS_IN_TIMER
@@ -701,7 +677,7 @@ VOID nx_bsd_thread_entry(ULONG info)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    socket                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -738,17 +714,6 @@ VOID nx_bsd_thread_entry(ULONG info)
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_socket(INT protocolFamily, INT type, INT protocol)
@@ -976,7 +941,8 @@ UINT            index;
            including the ones covered by tcp_socket_disconnect_notify. */
 
         status =  nx_tcp_socket_create(nx_bsd_default_ip, tcp_socket_ptr, "NetX BSD TCP Socket",
-                                       NX_IP_NORMAL, NX_FRAGMENT_OKAY, NX_IP_TIME_TO_LIVE, NX_BSD_TCP_WINDOW, NX_NULL,
+                                       NX_IP_NORMAL, NX_FRAGMENT_OKAY, NX_IP_TIME_TO_LIVE, NX_BSD_TCP_WINDOW,
+                                       nx_bsd_tcp_exception_notify,
                                        nx_bsd_tcp_socket_disconnect_notify);
 
         /* Check for a successful status.  */
@@ -1241,7 +1207,7 @@ UINT            index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    connect                                             PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1291,17 +1257,6 @@ UINT            index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_connect(INT sockID, struct nx_bsd_sockaddr *remoteAddress, INT addressLength)
@@ -1800,7 +1755,7 @@ ULONG               actual_status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    bind                                                PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1836,17 +1791,6 @@ ULONG               actual_status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_bind(INT sockID, const struct nx_bsd_sockaddr *localAddress, INT addressLength)
@@ -2103,7 +2047,7 @@ INT                 address_conflict;
     if(local_port)
     {
 
-        for(i = 0; i < NX_BSD_MAX_SOCKETS; i++)
+        for (i = 0; i < NX_BSD_MAX_SOCKETS; i++)
         {
 
             /* Skip its own entry. */
@@ -2270,7 +2214,7 @@ INT                 address_conflict;
 #ifdef NX_BSD_RAW_SUPPORT
     if (localAddress -> sa_family == AF_PACKET)
     {
-        for(i = 0; i < NX_BSD_MAX_SOCKETS; i++)
+        for (i = 0; i < NX_BSD_MAX_SOCKETS; i++)
         {
 
             /* Skip its own entry. */
@@ -2401,7 +2345,7 @@ INT                 address_conflict;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    listen                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -2438,17 +2382,6 @@ INT                 address_conflict;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_listen(INT sockID, INT backlog)
@@ -2651,7 +2584,7 @@ INT                 ret;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    accept                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -2695,18 +2628,6 @@ INT                 ret;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_accept(INT sockID, struct nx_bsd_sockaddr *ClientAddress, INT *addressLength)
 {
@@ -2720,6 +2641,7 @@ INT                 ret = 0;
 INT                 connected = 0;
 ULONG               requested_events;
 INT                 secondary_socket_id = 0;
+INT                 i;
 #ifndef NX_DISABLE_IPV4
 struct nx_bsd_sockaddr_in
                     peer4_address;
@@ -3101,9 +3023,29 @@ struct nx_bsd_sockaddr_in6
     /* Reset the master_socket_id */
     ret = nx_bsd_tcp_create_listen_socket(sockID, 0);
 
-    if(ret < 0)
+    if (ret < 0)
     {
-        (bsd_socket_ptr -> nx_bsd_socket_union_id).nx_bsd_socket_secondary_socket_id = NX_BSD_MAX_SOCKETS;
+
+        /* Could not create the next listen socket (e.g. all BSD socket slots are in use).
+           On success nx_bsd_tcp_create_listen_socket() repoints every master socket on this
+           port to the newly created secondary socket.  That did not happen here, so the socket
+           just handed to the caller is still referenced as the secondary socket by this master
+           socket and by any other master socket sharing it (SO_REUSEADDR).  Invalidate every
+           one of those references: the accepted socket belongs to the caller now, so it must
+           not be handed out again, and it must not be disconnected and released when one of
+           those master sockets is closed.  Each master socket recovers on its own by
+           allocating a new secondary socket in its next accept() or select() call. */
+        for (i = 0; i < NX_BSD_MAX_SOCKETS; i++)
+        {
+
+            if ((nx_bsd_socket_array[i].nx_bsd_socket_protocol == NX_PROTOCOL_TCP) &&
+               (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_SERVER_MASTER_SOCKET) &&
+               (nx_bsd_socket_array[i].nx_bsd_socket_union_id.nx_bsd_socket_secondary_socket_id == secondary_socket_id))
+            {
+
+                (nx_bsd_socket_array[i].nx_bsd_socket_union_id).nx_bsd_socket_secondary_socket_id = NX_BSD_MAX_SOCKETS;
+            }
+        }
     }
 
     /* Make sure this thread is still the owner.  */
@@ -3126,7 +3068,7 @@ struct nx_bsd_sockaddr_in6
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_send_internal                                PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -3175,17 +3117,6 @@ struct nx_bsd_sockaddr_in6
 /*    send                                                                */
 /*    sendto                                                              */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Tiejun Zhou              Modified comment(s),          */
-/*                                            supported random IP id,     */
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 static INT nx_bsd_send_internal(INT sockID, const CHAR *msg, INT msgLength, INT flags,
                                 NXD_ADDRESS *dst_address, USHORT dst_port, UINT local_interface_index)
@@ -3200,6 +3131,16 @@ UINT                wait_option;
 ULONG               data_sent = (ULONG)msgLength;
 
     bsd_socket_ptr = &nx_bsd_socket_array[sockID];
+
+    /* Is the caller after out-of-band data? */
+    if (flags & MSG_OOB)
+    {
+
+        nx_bsd_set_errno(EOPNOTSUPP);
+
+        NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+        return(NX_SOC_ERROR);
+    }
 
 #ifndef NX_DISABLE_IPV4
     /* Determine the socket family for allocating a packet. */
@@ -3577,7 +3518,7 @@ ULONG               data_sent = (ULONG)msgLength;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    send                                                PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -3627,17 +3568,6 @@ ULONG               data_sent = (ULONG)msgLength;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_send(INT sockID, const CHAR *msg, INT msgLength, INT flags)
@@ -3742,7 +3672,7 @@ NX_BSD_SOCKET *bsd_socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    sendto                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -3789,19 +3719,8 @@ NX_BSD_SOCKET *bsd_socket_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
-INT  nx_bsd_sendto(INT sockID, CHAR *msg, INT msgLength, INT flags,  struct nx_bsd_sockaddr *destAddr, INT destAddrLen)
+INT  nx_bsd_sendto(INT sockID, CHAR *msg, INT msgLength, INT flags, const struct nx_bsd_sockaddr *destAddr, INT destAddrLen)
 {
 UINT                 status;
 NX_BSD_SOCKET       *bsd_socket_ptr;
@@ -3867,7 +3786,7 @@ USHORT               peer_port = 0;
 
         /* This is a UDP or raw socket.  */
 
-        /* Check whther or not the socket is AF_PACKET family. */
+        /* Check whether or not the socket is AF_PACKET family. */
         if(bsd_socket_ptr -> nx_bsd_socket_family == AF_PACKET)
         {
 
@@ -3946,8 +3865,8 @@ USHORT               peer_port = 0;
 
                 /* This is for an IPv4 packet. */
                 peer_ip_address.nxd_ip_version = NX_IP_VERSION_V4;
-                peer_ip_address.nxd_ip_address.v4 = htonl(((struct nx_bsd_sockaddr_in *) destAddr) -> sin_addr.s_addr);
-                peer_port = htons(((struct nx_bsd_sockaddr_in *) destAddr) -> sin_port);
+                peer_ip_address.nxd_ip_address.v4 = htonl(((const struct nx_bsd_sockaddr_in *) destAddr) -> sin_addr.s_addr);
+                peer_port = htons(((const struct nx_bsd_sockaddr_in *) destAddr) -> sin_port);
 
                 /* Local interface ID is set to invalid value, so the send routine needs to
                    find the best interface to send the packet based on destination IP address. */
@@ -3961,12 +3880,12 @@ USHORT               peer_port = 0;
                 /* This is for an IPv6 packet. Set the NetX Duo IP address version. */
                 peer_ip_address.nxd_ip_version = NX_IP_VERSION_V6;
 
-                peer_ip_address.nxd_ip_address.v6[0] = ntohl(((struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[0]);
-                peer_ip_address.nxd_ip_address.v6[1] = ntohl(((struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[1]);
-                peer_ip_address.nxd_ip_address.v6[2] = ntohl(((struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[2]);
-                peer_ip_address.nxd_ip_address.v6[3] = ntohl(((struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[3]);
+                peer_ip_address.nxd_ip_address.v6[0] = ntohl(((const struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[0]);
+                peer_ip_address.nxd_ip_address.v6[1] = ntohl(((const struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[1]);
+                peer_ip_address.nxd_ip_address.v6[2] = ntohl(((const struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[2]);
+                peer_ip_address.nxd_ip_address.v6[3] = ntohl(((const struct nx_bsd_sockaddr_in6*)destAddr) -> sin6_addr._S6_un._S6_u32[3]);
 
-                peer_port = htons(((struct nx_bsd_sockaddr_in6 *) destAddr) -> sin6_port);
+                peer_port = htons(((const struct nx_bsd_sockaddr_in6 *) destAddr) -> sin6_port);
 
             }
 #endif
@@ -3988,7 +3907,7 @@ USHORT               peer_port = 0;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    recv                                                PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4020,7 +3939,8 @@ USHORT               peer_port = 0;
 /*    rcvBuffer                             Pointer to put data received. */
 /*    bufferLength                          Maximum bytes in buffer       */
 /*    flags                                 Control flags, support        */
-/*                                            MSG_PEEK and MSG_DONTWAIT   */
+/*                                            MSG_OOB, MSG_PEEK and      */
+/*                                            MSG_DONTWAIT               */
 /*                                                                        */
 /*  OUTPUT                                                                */
 /*                                                                        */
@@ -4036,18 +3956,6 @@ USHORT               peer_port = 0;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_recv(INT sockID, VOID *rcvBuffer, INT bufferLength, INT flags)
 {
@@ -4058,7 +3966,7 @@ struct nx_bsd_iovec iov;
     iov.iov_len = (size_t)bufferLength;
 
     /* Call the recv_internal() function. */
-    return nx_bsd_recv_internal(sockID, &iov, 1, flags, NX_NULL, NX_NULL);
+    return nx_bsd_recv_internal(sockID, &iov, 1, flags, NX_NULL, NX_NULL, NX_NULL, NX_NULL);
 }
 
 
@@ -4067,7 +3975,7 @@ struct nx_bsd_iovec iov;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    recvfrom                                            PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4087,7 +3995,8 @@ struct nx_bsd_iovec iov;
 /*    buffer                                Pointer to hold data received */
 /*    bufferSize                            Maximum number of bytes       */
 /*    flags                                 Control flags, support        */
-/*                                            MSG_PEEK and MSG_DONTWAIT   */
+/*                                            MSG_OOB, MSG_PEEK and      */
+/*                                            MSG_DONTWAIT               */
 /*    fromAddr                              Address data of sender        */
 /*    fromAddrLen                           Length of address structure   */
 /*                                                                        */
@@ -4104,21 +4013,6 @@ struct nx_bsd_iovec iov;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*  12-31-2023     Yanwu Cai                Modified comment(s), and      */
-/*                                            added nx_bsd_recv_internal, */
-/*                                            resulting in version 6.4.0  */
-/*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_recvfrom(INT sockID, CHAR *rcvBuffer, INT bufferLength, INT flags, struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen)
 {
@@ -4128,7 +4022,21 @@ struct nx_bsd_iovec iov;
     iov.iov_len = (size_t)bufferLength;
 
     /* Call the recv_internal() function. */
-    return nx_bsd_recv_internal(sockID, &iov, 1, flags, fromAddr, fromAddrLen);
+    return nx_bsd_recv_internal(sockID, &iov, 1, flags, fromAddr, fromAddrLen, NX_NULL, NX_NULL);
+}
+
+
+INT  nx_bsd_recvfromto(INT sockID, CHAR *rcvBuffer, INT bufferLength, INT flags,
+                       struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen,
+                       struct nx_bsd_sockaddr *toAddr, INT *toAddrLen)
+{
+struct nx_bsd_iovec iov;
+
+    iov.iov_base = rcvBuffer;
+    iov.iov_len = (size_t)bufferLength;
+
+    /* Call the recv_internal() function. */
+    return nx_bsd_recv_internal(sockID, &iov, 1, flags, fromAddr, fromAddrLen, toAddr, toAddrLen);
 }
 
 /**************************************************************************/
@@ -4136,7 +4044,7 @@ struct nx_bsd_iovec iov;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    recvmsg                                             PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yanwu Cai, Microsoft Corporation                                    */
@@ -4152,7 +4060,8 @@ struct nx_bsd_iovec iov;
 /*    sockID                                Socket(must be connected)     */
 /*    msg                                   Pointer to hold msghdr struct */
 /*    flags                                 Control flags, support        */
-/*                                            MSG_PEEK and MSG_DONTWAIT   */
+/*                                            MSG_OOB, MSG_PEEK and      */
+/*                                            MSG_DONTWAIT               */
 /*                                                                        */
 /*  OUTPUT                                                                */
 /*                                                                        */
@@ -4167,12 +4076,6 @@ struct nx_bsd_iovec iov;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  12-31-2023     Yanwu Cai                Initial Version 6.4.0         */
-/*                                                                        */
 /**************************************************************************/
 INT nx_bsd_recvmsg(INT sockID, struct nx_bsd_msghdr *msg, INT flags)
 {
@@ -4183,7 +4086,7 @@ INT fromAddrLen = 0;
         fromAddrLen = (INT)(msg -> msg_namelen);
     }
 
-    return(nx_bsd_recv_internal(sockID, msg -> msg_iov, msg -> msg_iovlen, flags, (struct nx_bsd_sockaddr *)(msg -> msg_name), &fromAddrLen));
+    return(nx_bsd_recv_internal(sockID, msg -> msg_iov, msg -> msg_iovlen, flags, (struct nx_bsd_sockaddr *)(msg -> msg_name), &fromAddrLen, NX_NULL, NX_NULL));
 }
 
 /**************************************************************************/
@@ -4191,7 +4094,7 @@ INT fromAddrLen = 0;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    recv_internal                                       PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yanwu Cai, Microsoft Corporation                                    */
@@ -4223,7 +4126,8 @@ INT fromAddrLen = 0;
 /*    iov                                   Pointer to iovec struct.      */
 /*    iovlen                                Number of iov elements        */
 /*    flags                                 Control flags, support        */
-/*                                            MSG_PEEK and MSG_DONTWAIT   */
+/*                                            MSG_OOB, MSG_PEEK and      */
+/*                                            MSG_DONTWAIT               */
 /*    fromAddr                              Address data of sender        */
 /*    fromAddrLen                           Length of address structure   */
 /*                                                                        */
@@ -4249,14 +4153,10 @@ INT fromAddrLen = 0;
 /*    recvmsg                                                             */
 /*    recvfrom                                                            */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  12-31-2023     Yanwu Cai                Initial Version 6.4.0         */
-/*                                                                        */
 /**************************************************************************/
-static INT nx_bsd_recv_internal(INT sockID, struct nx_bsd_iovec *iov, size_t iovlen, INT flags, struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen)
+static INT nx_bsd_recv_internal(INT sockID, struct nx_bsd_iovec *iov, size_t iovlen, INT flags,
+                                struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen,
+                                struct nx_bsd_sockaddr *toAddr, INT *toAddrLen)
 {
 UINT                 status;
 NX_PACKET           *packet_ptr;
@@ -4363,6 +4263,19 @@ struct nx_bsd_sockaddr_in6
         return(NX_SOC_ERROR);
     }
 
+    /* Is the caller after out-of-band data? */
+    if (flags & MSG_OOB)
+    {
+    INT oob_status;
+
+        oob_status =  nx_bsd_tcp_oob_data_get(bsd_socket_ptr, iov, iovlen, flags);
+
+        /* Release the protection mutex.  */
+        tx_mutex_put(nx_bsd_protection_ptr);
+
+        return(oob_status);
+    }
+
     /* Set pointers to the BSD NetX Duo sockets.  */
     tcp_socket_ptr =  bsd_socket_ptr -> nx_bsd_socket_tcp_socket;
 
@@ -4407,7 +4320,7 @@ struct nx_bsd_sockaddr_in6
                 status =  nx_tcp_socket_receive(tcp_socket_ptr, &packet_ptr, TX_NO_WAIT);
 
                 /* Check for no packet on the queue.  */
-                if (status == NX_NOT_CONNECTED)
+                if (status == NX_NOT_CONNECTED || status == NX_NOT_BOUND)
                 {
 
                     /* Release the protection mutex.  */
@@ -4542,6 +4455,51 @@ struct nx_bsd_sockaddr_in6
 
         /* Get the sender and port from the UDP packet.  */
         nxd_udp_source_extract(packet_ptr, &bsd_socket_ptr -> nx_bsd_socket_source_ip_address, (UINT *)&bsd_socket_ptr -> nx_bsd_socket_source_port);
+
+        if(toAddr && (*toAddrLen != 0))
+        {
+#ifndef NX_DISABLE_IPV4
+            if(bsd_socket_ptr -> nx_bsd_socket_family == AF_INET)
+            {
+                ULONG nx_ip_header_destination_ip = ((NX_IPV4_HEADER *)packet_ptr -> nx_packet_ip_header) -> nx_ip_header_destination_ip;
+                ULONG *prepend_ptr = (ULONG *)packet_ptr -> nx_packet_prepend_ptr;
+                USHORT dst_port = (USHORT)(*(prepend_ptr - 2U) & 0xFFFFU);
+                struct nx_bsd_sockaddr_in destination_address;
+
+                destination_address.sin_family = AF_INET;
+                destination_address.sin_addr.s_addr = ntohl(nx_ip_header_destination_ip);
+                destination_address.sin_port = ntohs(dst_port);
+
+                if(*toAddrLen > (INT)sizeof(struct nx_bsd_sockaddr_in))
+                {
+                    *toAddrLen = (INT)sizeof(struct nx_bsd_sockaddr_in);
+                }
+                memcpy(toAddr, &destination_address, (UINT)(*toAddrLen));
+            }
+#endif /* NX_DISABLE_IPV4 */
+#ifdef FEATURE_NX_IPV6
+            if(bsd_socket_ptr -> nx_bsd_socket_family == AF_INET6)
+            {
+                NX_IPV6_HEADER *ipv6_header = (NX_IPV6_HEADER *)packet_ptr -> nx_packet_ip_header;
+                ULONG *prepend_ptr = (ULONG *)packet_ptr -> nx_packet_prepend_ptr;
+                USHORT dst_port = (USHORT)(*(prepend_ptr - 2U) & 0xFFFFU);
+                struct nx_bsd_sockaddr_in6 destination_address6;
+
+                destination_address6.sin6_family = AF_INET6;
+                destination_address6.sin6_addr._S6_un._S6_u32[0] = ntohl(ipv6_header -> nx_ip_header_destination_ip[0]);
+                destination_address6.sin6_addr._S6_un._S6_u32[1] = ntohl(ipv6_header -> nx_ip_header_destination_ip[1]);
+                destination_address6.sin6_addr._S6_un._S6_u32[2] = ntohl(ipv6_header -> nx_ip_header_destination_ip[2]);
+                destination_address6.sin6_addr._S6_un._S6_u32[3] = ntohl(ipv6_header -> nx_ip_header_destination_ip[3]);
+                destination_address6.sin6_port = ntohs(dst_port);
+
+                if(*toAddrLen > (INT)sizeof(struct nx_bsd_sockaddr_in6))
+                {
+                    *toAddrLen = (INT)sizeof(struct nx_bsd_sockaddr_in6);
+                }
+                memcpy(toAddr, &destination_address6, (UINT)(*toAddrLen));
+            }
+#endif /* FEATURE_NX_IPV6 */
+        }
     }
 
 #if defined(NX_BSD_RAW_SUPPORT) || defined(NX_BSD_RAW_PPPOE_SUPPORT)
@@ -4885,7 +4843,7 @@ struct nx_bsd_sockaddr_in6
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    soc_close                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4934,17 +4892,6 @@ struct nx_bsd_sockaddr_in6
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_soc_close(INT sockID)
@@ -5038,6 +4985,13 @@ UINT                 index;
     bsd_socket_ptr -> nx_bsd_socket_received_packet_count = 0;
     bsd_socket_ptr -> nx_bsd_socket_received_packet_count_max = 0;
 
+    /* Drop any urgent data the application never took. */
+    bsd_socket_ptr -> nx_bsd_socket_oob_read_index = 0;
+    bsd_socket_ptr -> nx_bsd_socket_oob_write_index = 0;
+    bsd_socket_ptr -> nx_bsd_socket_oob_count = 0;
+    bsd_socket_ptr -> nx_bsd_socket_status_flags &=
+        (ULONG)(~(NX_BSD_SOCKET_OOB_MARK | NX_BSD_SOCKET_OOB_SEQUENCE_VALID));
+
     /* Now delete the underlying TCP or UDP socket. */
 
     /* Is this a TCP socket? */
@@ -5060,7 +5014,23 @@ UINT                 index;
             /* Release the mutex while disconnecting. */
             tx_mutex_put(nx_bsd_protection_ptr);
 
-            nx_tcp_socket_disconnect(tcp_socket_ptr, timeout);
+            if (!(bsd_socket_ptr -> nx_bsd_socket_option_flags & NX_BSD_SOCKET_ENABLE_OPTION_LINGER))
+            {
+                /* SO_LINGER disabled: normal graceful close. */
+                nx_tcp_socket_disconnect(tcp_socket_ptr, timeout);
+            }
+            else if (bsd_socket_ptr -> nx_bsd_option_linger.l_linger == 0)
+            {
+                /* l_linger == 0: abort immediately with RST. */
+                nx_tcp_socket_disconnect(tcp_socket_ptr, NX_NO_WAIT);
+            }
+            else
+            {
+                /* l_linger > 0: wait up to l_linger seconds for graceful close. */
+                ULONG ticks = (ULONG)(bsd_socket_ptr -> nx_bsd_option_linger.l_linger) * NX_IP_PERIODIC_RATE;
+
+                nx_tcp_socket_disconnect(tcp_socket_ptr, ticks);
+            }
 
             tx_mutex_get(nx_bsd_protection_ptr, NX_BSD_TIMEOUT);
 
@@ -5093,6 +5063,46 @@ UINT                 index;
                 nx_tcp_server_socket_unaccept(tcp_socket_ptr);
             }
 
+        }
+
+        if ((bsd_socket_ptr -> nx_bsd_socket_status_flags & NX_BSD_SOCKET_SERVER_MASTER_SOCKET) &&
+           ((bsd_socket_ptr -> nx_bsd_socket_union_id).nx_bsd_socket_secondary_socket_id >= NX_BSD_MAX_SOCKETS))
+        {
+
+            /* This master socket ran out of resources while accepting a connection, so its secondary
+               socket id was marked invalid.  The shared-secondary scan below cannot reach it (that scan
+               requires a valid secondary id), so the listen left on this port by the failed accept()
+               would otherwise leak.  Several masters can share one port's listen (SO_REUSEADDR), so only
+               the last master on the port may release it: if another in-use master is still listening on
+               this local port, it will release the listen from its own close, so skip it here.  This is
+               the port-keyed analog of the shared-secondary scan below.  The port comes from the BSD
+               socket, not from the NetX socket: a master socket that joined the port through the
+               SO_REUSEADDR branch of bind() shares the secondary socket without its own NetX socket
+               being bound, so nx_tcp_socket_port is still zero for it. */
+            for (i = 0; i < NX_BSD_MAX_SOCKETS; i++)
+            {
+
+                /* Skip the master socket being closed. */
+                if (i == sockID)
+                    continue;
+
+                /* Stop if another in-use TCP master socket is still listening on the same port. */
+                if ((nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_IN_USE) &&
+                   (nx_bsd_socket_array[i].nx_bsd_socket_protocol == NX_PROTOCOL_TCP) &&
+                   (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_SERVER_MASTER_SOCKET) &&
+                   (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_ENABLE_LISTEN) &&
+                   (nx_bsd_socket_array[i].nx_bsd_socket_local_port == bsd_socket_ptr -> nx_bsd_socket_local_port))
+                {
+                    break;
+                }
+            }
+
+            /* Unlisten only when this was the last master socket on the port, to release the listen
+               left behind by the failed accept() due to resource limitation. */
+            if (i == NX_BSD_MAX_SOCKETS)
+            {
+                nx_tcp_server_socket_unlisten(nx_bsd_default_ip, bsd_socket_ptr -> nx_bsd_socket_local_port);
+            }
         }
 
         /* Now we can delete the NetX TCP socket.  */
@@ -5195,6 +5205,8 @@ UINT                 index;
 
         tx_mutex_put(nx_bsd_protection_ptr);
 
+        nx_bsd_select_wakeup((UINT)sockID, FDSET_READ);
+
         /* Return */
         return(NX_SOC_OK);
 
@@ -5273,6 +5285,8 @@ UINT                 index;
 
         /* Release the protection mutex.  */
         tx_mutex_put(nx_bsd_protection_ptr);
+
+        nx_bsd_select_wakeup((UINT)sockID, FDSET_READ);
 
         return(NX_SOC_OK);
     }
@@ -5364,7 +5378,7 @@ UINT                 index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    fcntl                                               PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5395,17 +5409,6 @@ UINT                 index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT nx_bsd_fcntl(INT sockID, UINT flag_type, UINT f_options)
@@ -5477,7 +5480,7 @@ NX_BSD_SOCKET   *bsd_socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    ioctl                                               PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5511,24 +5514,6 @@ NX_BSD_SOCKET   *bsd_socket_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  03-08-2023     Wenhui Xie               Modified comment(s), corrected*/
-/*                                            the result of FIONREAD,     */
-/*                                            resulting in version 6.2.1  */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*  12-31-2023     Yanwu Cai                Modified comment(s), and      */
-/*                                            added SIOCGIFINDEX and      */
-/*                                            SIOCGIFHWADDR commands,     */
-/*                                            resulting in version 6.4.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_ioctl(INT sockID,  INT command, INT *result)
@@ -5741,7 +5726,7 @@ NX_INTERFACE        *nx_interface;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    inet_ntoa                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5771,17 +5756,6 @@ NX_INTERFACE        *nx_interface;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 CHAR *nx_bsd_inet_ntoa(struct nx_bsd_in_addr address_to_convert)
 {
@@ -5809,7 +5783,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    bsd_number_convert                                  PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5837,14 +5811,6 @@ UINT status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  bsd_number_convert(UINT number, CHAR *string, ULONG buffer_len, UINT base)
@@ -5911,7 +5877,7 @@ UINT    size;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    inet_aton                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5941,17 +5907,6 @@ UINT    size;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT nx_bsd_inet_aton(const CHAR *address_buffer_ptr, struct nx_bsd_in_addr *addr)
@@ -6195,7 +6150,7 @@ UINT  dot_flag;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    inet_addr                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6223,17 +6178,6 @@ UINT  dot_flag;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 nx_bsd_in_addr_t nx_bsd_inet_addr(const CHAR *buffer)
 {
@@ -6257,7 +6201,7 @@ UINT    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    getsockopt                                          PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6289,17 +6233,6 @@ UINT    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_getsockopt(INT sockID, INT option_level, INT option_name, VOID *option_value, INT *option_length)
@@ -6342,7 +6275,7 @@ ULONG                                   ticks;
     if (option_level == IPPROTO_IP)
     {
 
-        if((option_name <= SO_MAX) ||  (option_name > IP_OPTION_MAX))
+        if ((option_name < IP_TOS) || (option_name > IP_OPTION_MAX))
         {
 
             /* Error, one or more invalid arguments.  */
@@ -6358,6 +6291,20 @@ ULONG                                   ticks;
     {
 
         if((option_name > SO_MAX) || (option_name < SO_MIN))
+        {
+
+            /* Error, one or more invalid arguments.  */
+
+            /* Set the socket error if extended socket options enabled. */
+            nx_bsd_set_errno(ENOPROTOOPT);
+
+            NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+            return NX_SOC_ERROR;
+        }
+    }
+    else if(option_level == IPPROTO_TCP)
+    {
+        if((option_name != TCP_NODELAY))
         {
 
             /* Error, one or more invalid arguments.  */
@@ -6405,6 +6352,91 @@ ULONG                                   ticks;
     switch (option_name)
     {
 
+        case IP_TOS:
+
+            if (*option_length < (INT)sizeof(INT))
+            {
+
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+            else if (bsd_socket_ptr -> nx_bsd_socket_tcp_socket)
+            {
+                ULONG tmp_option_value = bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_type_of_service;
+                *((INT *)option_value) = (INT)(tmp_option_value >> 16);
+            }
+            else if (bsd_socket_ptr -> nx_bsd_socket_udp_socket)
+            {
+                ULONG tmp_option_value = bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_type_of_service;
+                *((INT *)option_value) = (INT)(tmp_option_value >> 16);
+            }
+            else
+            {
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Raw sockets do not support IP_TOS. */
+                nx_bsd_set_errno(ENOPROTOOPT);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return(NX_SOC_ERROR);
+            }
+
+            *option_length = (INT)sizeof(INT);
+
+        break;
+
+        case SO_TYPE:
+
+            if (*option_length < (INT)sizeof(INT))
+            {
+
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return(NX_SOC_ERROR);
+            }
+
+            /* Verify that the socket is still valid. */
+            if (!(bsd_socket_ptr -> nx_bsd_socket_status_flags & NX_BSD_SOCKET_IN_USE))
+            {
+
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EBADF);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return(NX_SOC_ERROR);
+            }
+
+            /* Return the socket type this BSD socket was created with. */
+            if (bsd_socket_ptr -> nx_bsd_socket_tcp_socket)
+            {
+                *((INT *)option_value) = SOCK_STREAM;
+            }
+            else if (bsd_socket_ptr -> nx_bsd_socket_udp_socket)
+            {
+                *((INT *)option_value) = SOCK_DGRAM;
+            }
+            else
+            {
+
+                /* Neither a TCP nor a UDP socket, so this is a raw socket. */
+                *((INT *)option_value) = SOCK_RAW;
+            }
+
+            *option_length = (INT)sizeof(INT);
+
+        break;
+
         case SO_ERROR:
         {
 
@@ -6445,6 +6477,26 @@ ULONG                                   ticks;
 
         break;
 
+        case SO_BROADCAST:
+
+            if (*option_length < (INT)sizeof(INT))
+            {
+
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            /* This is the default behavior of NetX. All sockets have this capability. */
+            *((INT *)option_value) = 1;
+            *option_length = (INT)sizeof(INT);
+
+        break;
+
         case SO_KEEPALIVE:
 
             /* Determine if NetX Duo supports keepalive. */
@@ -6469,6 +6521,40 @@ ULONG                                   ticks;
             so_keepalive -> keepalive_enabled = (INT)(bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_keepalive_enabled);
 #endif /* NX_ENABLE_TCP_KEEPALIVE */
             *option_length = sizeof(struct nx_bsd_sock_keepalive);
+
+        break;
+
+        case SO_LINGER:
+
+            /* Only available to TCP BSD sockets. */
+            if (!bsd_socket_ptr -> nx_bsd_socket_tcp_socket)
+            {
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(ENOPROTOOPT);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            if (*option_length < (INT)sizeof(struct nx_bsd_linger))
+            {
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            (*((struct nx_bsd_linger *)option_value)).l_onoff =
+                (bsd_socket_ptr -> nx_bsd_socket_option_flags & NX_BSD_SOCKET_ENABLE_OPTION_LINGER) ? 1 : 0;
+            (*((struct nx_bsd_linger *)option_value)).l_linger = bsd_socket_ptr -> nx_bsd_option_linger.l_linger;
+            *option_length = (INT)sizeof(struct nx_bsd_linger);
 
         break;
 
@@ -6500,6 +6586,20 @@ ULONG                                   ticks;
 
         case SO_RCVBUF:
 
+            /* Only available to TCP sockets. */
+            if (!bsd_socket_ptr -> nx_bsd_socket_tcp_socket)
+            {
+
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(ENOPROTOOPT);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
             soc_window_size = (struct nx_bsd_sock_winsize *)option_value;
             soc_window_size -> winsize = (INT)(bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_rx_window_default);
             *option_length = sizeof(soc_window_size);
@@ -6527,10 +6627,31 @@ ULONG                                   ticks;
 
         break;
 
+        case TCP_NODELAY:
+
+            if (*option_length < (INT)sizeof(INT))
+            {
+
+                tx_mutex_put(nx_bsd_protection_ptr);
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            /* This is the default behavior of NetX. All sockets have this attribute. */
+            *((INT *)option_value) = 1;
+            *option_length = (INT)sizeof(INT);
+
+        break;
+
+        case IP_TTL:
         case IP_MULTICAST_TTL:
 
             /* Validate the option length. */
-            if(*option_length != sizeof(UCHAR))
+            if (*option_length < (INT)sizeof(UCHAR))
             {
 
                 tx_mutex_put(nx_bsd_protection_ptr);
@@ -6555,22 +6676,62 @@ ULONG                                   ticks;
                 return NX_SOC_ERROR;
             }
 
-            /* Make sure socket is UDP type. */
-            if(bsd_socket_ptr -> nx_bsd_socket_udp_socket == NX_NULL)
+            /* Socket is UDP type. */
+            if (bsd_socket_ptr -> nx_bsd_socket_udp_socket != NX_NULL)
+            {
+
+                /* Get the TTL value. */
+                *(UCHAR *)option_value = (UCHAR)(bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_time_to_live);
+            }
+            /* Socket is TCP type. */
+            else if (bsd_socket_ptr -> nx_bsd_socket_tcp_socket != NX_NULL)
+            {
+
+                if (option_name == IP_MULTICAST_TTL)
+                {
+
+                    tx_mutex_put(nx_bsd_protection_ptr);
+
+                    /* Set the socket error if extended socket options enabled. */
+                    nx_bsd_set_errno(ENOPROTOOPT);
+
+                    NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                    return NX_SOC_ERROR;
+                }
+
+                /* Get the TTL value. */
+                *(UCHAR *)option_value = (UCHAR)(bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_time_to_live);
+            }
+            else
             {
 
                 tx_mutex_put(nx_bsd_protection_ptr);
 
-                /* Set the socket error if extended socket options enabled. */
+                /* Raw sockets do not support IP_TTL/IP_MULTICAST_TTL. */
                 nx_bsd_set_errno(ENOPROTOOPT);
 
                 NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
                 return NX_SOC_ERROR;
             }
 
-            /* Set the TTL value. */
-            *(UCHAR*)option_value = (UCHAR)(bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_time_to_live);
+            *option_length = (INT)sizeof(UCHAR);
+
             break;
+
+        case IP_MULTICAST_IF:
+
+            /* This is not supported yet. */
+
+            tx_mutex_put(nx_bsd_protection_ptr);
+
+            /* Set the socket error if extended socket options enabled. */
+            nx_bsd_set_errno(ENOPROTOOPT);
+
+            /* Return an error status. */
+            NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+            return NX_SOC_ERROR;
+
+        break;
 
         default:
 
@@ -6595,7 +6756,7 @@ ULONG                                   ticks;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    setsockopt                                          PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6626,21 +6787,6 @@ ULONG                                   ticks;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*  12-31-2023     Yanwu Cai                Modified comment(s), and      */
-/*                                            added PACKET_ADD_MEMBERSHIP */
-/*                                            and PACKET_DROP_MEMBERSHIP, */
-/*                                            resulting in version 6.4.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_setsockopt(INT sockID, INT option_level, INT option_name, const VOID *option_value, INT option_length)
@@ -6696,7 +6842,7 @@ ULONG           physical_addr_lsw;
     if (option_level == IPPROTO_IP)
     {
 
-        if((option_name <= SO_MAX) ||  (option_name > IP_OPTION_MAX))
+        if ((option_name < IP_TOS) || (option_name > IP_OPTION_MAX))
         {
 
             /* Error, one or more invalid arguments.  */
@@ -6772,9 +6918,70 @@ ULONG           physical_addr_lsw;
     switch (option_name)
     {
 
+        case IP_TOS:
+
+            if (option_length != (INT)sizeof(INT))
+            {
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+            else
+            {
+                INT tos_in = *((const INT *)option_value);
+
+                if ((tos_in < 0) || (tos_in > 0xFF))
+                {
+
+                    /* Set the socket error if extended socket options enabled. */
+                    nx_bsd_set_errno(EINVAL);
+
+                    NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                    return NX_SOC_ERROR;
+                }
+                else
+                {
+                    ULONG type_of_service = (ULONG)tos_in << 16;
+
+                    if (bsd_socket_ptr -> nx_bsd_socket_tcp_socket)
+                    {
+                        bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_type_of_service = type_of_service;
+                    }
+                    else if (bsd_socket_ptr -> nx_bsd_socket_udp_socket)
+                    {
+                        bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_type_of_service = type_of_service;
+                    }
+                    else
+                    {
+
+                        /* Raw sockets do not support IP_TOS. */
+                        nx_bsd_set_errno(ENOPROTOOPT);
+
+                        NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                        return NX_SOC_ERROR;
+                    }
+                }
+            }
+
+        break;
+
         case SO_BROADCAST:
 
             /* This is the default behavior of NetX. All sockets have this capability. */
+            if (*((INT *)option_value) == 0)
+            {
+
+                nx_bsd_set_errno(EINVAL);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+
+                return NX_SOC_ERROR;
+            }
+
         break;
 
         case SO_KEEPALIVE:
@@ -6828,10 +7035,56 @@ ULONG           physical_addr_lsw;
         break;
 
         case SO_LINGER:
+        {
+        INT l_linger_val;
 
-            /* The Linger socket option is not supported in NetX Duo BSD. */
+            /* Only available to TCP BSD sockets. */
+            if (!bsd_socket_ptr -> nx_bsd_socket_tcp_socket)
+            {
 
-            return NX_NOT_ENABLED;
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(ENOPROTOOPT);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            if (option_length != (INT)sizeof(struct nx_bsd_linger))
+            {
+
+                /* Set the socket error if extended socket options enabled. */
+                nx_bsd_set_errno(EINVAL);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            l_linger_val = (*((const struct nx_bsd_linger *)option_value)).l_linger;
+            if (l_linger_val < 0)
+            {
+
+                /* Negative linger time is invalid. */
+                nx_bsd_set_errno(EINVAL);
+
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                return NX_SOC_ERROR;
+            }
+
+            if ((*((const struct nx_bsd_linger *)option_value)).l_onoff)
+            {
+                bsd_socket_ptr -> nx_bsd_socket_option_flags |= NX_BSD_SOCKET_ENABLE_OPTION_LINGER;
+            }
+            else
+            {
+                bsd_socket_ptr -> nx_bsd_socket_option_flags &= (ULONG)(~NX_BSD_SOCKET_ENABLE_OPTION_LINGER);
+            }
+            bsd_socket_ptr -> nx_bsd_option_linger.l_onoff  = (*((const struct nx_bsd_linger *)option_value)).l_onoff;
+            bsd_socket_ptr -> nx_bsd_option_linger.l_linger = l_linger_val;
+
+        break;
+        }
 
         case SO_SNDTIMEO:
 
@@ -6905,13 +7158,24 @@ ULONG           physical_addr_lsw;
         case TCP_NODELAY:
 
             /* This is the default behavior of NetX. All sockets have this attribute. */
+            if (*((INT *)option_value) == 0)
+            {
+
+                nx_bsd_set_errno(EINVAL);
+
+                /* Return an error status. */
+                NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+
+                return NX_SOC_ERROR;
+            }
 
         break;
 
+        case IP_TTL:
         case IP_MULTICAST_TTL:
 
             /* Validate the option length. */
-            if(option_length != sizeof(UCHAR) && option_length != sizeof(INT))
+            if ((option_length != (INT)sizeof(UCHAR)) && (option_length != (INT)sizeof(INT)))
             {
 
                 /* Set the socket error if extended socket options enabled. */
@@ -6932,24 +7196,68 @@ ULONG           physical_addr_lsw;
                 return NX_SOC_ERROR;
             }
 
-            /* Make sure socket is UDP type. */
-            if(bsd_socket_ptr -> nx_bsd_socket_udp_socket == NX_NULL)
+            /* When option_length == sizeof(INT), validate range 0..255. */
+            if (option_length == (INT)sizeof(INT))
             {
-                /* Set the socket error if extended socket options enabled. */
+                INT ttl_in = *(const INT *)option_value;
+
+                if ((ttl_in < 0) || (ttl_in > 0xFF))
+                {
+
+                    /* Set the socket error if extended socket options enabled. */
+                    nx_bsd_set_errno(EINVAL);
+
+                    NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                    return NX_SOC_ERROR;
+                }
+            }
+
+            /* Socket is UDP type. */
+            if (bsd_socket_ptr -> nx_bsd_socket_udp_socket != NX_NULL)
+            {
+
+                /* Set the TTL value. */
+                if (option_length == (INT)sizeof(UCHAR))
+                {
+                    bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_time_to_live = *(const UCHAR *)option_value;
+                }
+                else
+                {
+                    bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_time_to_live = (UCHAR)(*(const INT *)option_value);
+                }
+            }
+            /* Socket is TCP type. */
+            else if (bsd_socket_ptr -> nx_bsd_socket_tcp_socket != NX_NULL)
+            {
+
+                if (option_name == IP_MULTICAST_TTL)
+                {
+
+                    /* Set the socket error if extended socket options enabled. */
+                    nx_bsd_set_errno(ENOPROTOOPT);
+
+                    NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+                    return NX_SOC_ERROR;
+                }
+
+                /* Set the TTL value. */
+                if (option_length == (INT)sizeof(UCHAR))
+                {
+                    bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_time_to_live = *(const UCHAR *)option_value;
+                }
+                else
+                {
+                    bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_time_to_live = (UCHAR)(*(const INT *)option_value);
+                }
+            }
+            else
+            {
+
+                /* Raw sockets do not support IP_TTL/IP_MULTICAST_TTL. */
                 nx_bsd_set_errno(ENOPROTOOPT);
 
                 NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
                 return NX_SOC_ERROR;
-            }
-
-            /* Set the TTL value. */
-            if (option_length == sizeof(UCHAR))
-            {
-                bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_time_to_live = *(UCHAR*)option_value;
-            }
-            else
-            {
-                bsd_socket_ptr -> nx_bsd_socket_udp_socket -> nx_udp_socket_time_to_live = (UCHAR)(*(INT*)option_value);
             }
         break;
 
@@ -6962,6 +7270,13 @@ ULONG           physical_addr_lsw;
         case IP_MULTICAST_IF:
 
             /* This is not supported yet. */
+
+            /* Set the socket error if extended socket options enabled. */
+            nx_bsd_set_errno(ENOPROTOOPT);
+
+            /* Return an error status. */
+            NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+            return NX_SOC_ERROR;
 
         break;
 #if defined(NX_BSD_RAW_SUPPORT) && defined(NX_ENABLE_VLAN)
@@ -7282,7 +7597,7 @@ ULONG           physical_addr_lsw;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    getsockname                                         PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -7314,18 +7629,6 @@ ULONG           physical_addr_lsw;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_getsockname(INT sockID, struct nx_bsd_sockaddr *localAddress, INT *addressLength)
@@ -7519,7 +7822,7 @@ NX_BSD_SOCKET       *bsd_socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    getpeername                                         PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -7548,17 +7851,6 @@ NX_BSD_SOCKET       *bsd_socket_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_getpeername(INT sockID, struct nx_bsd_sockaddr *remoteAddress, INT *addressLength)
@@ -7811,7 +8103,7 @@ struct nx_bsd_sockaddr_in6 *soc6_struct_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    select                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -7883,17 +8175,6 @@ struct nx_bsd_sockaddr_in6 *soc6_struct_ptr = NX_NULL;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_select(INT nfds, nx_bsd_fd_set *readfds, nx_bsd_fd_set *writefds, nx_bsd_fd_set *exceptfds, struct nx_bsd_timeval *timeout)
@@ -8070,7 +8351,7 @@ INT                     ret;
                         }
                     }
                 }
-                else if(nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_CONNECTED)
+                else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_CONNECTED)
                 {
 
                     /* Yes; attempt to perform a non-blocking read.  */
@@ -8138,19 +8419,11 @@ INT                     ret;
             /* Yes, decrement the number of read selectors left to search for.  */
             writefds_left--;
 
-            /* Is this BSD socket in use?  */
+            /* Is this BSD socket not in use?  */
             if (!(nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_IN_USE))
             {
 
-                /* Yes, add this socket to the write ready list.  */
-                NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &writefds_found);
-            }
-
-            /* Check to see if there is a connection request pending.  */
-            else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_CONNECTION_REQUEST)
-            {
-
-                /* Yes, add this socket to the write ready list.  */
+                /* Closed/unallocated descriptor: report as writable. */
                 NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &writefds_found);
             }
 
@@ -8158,6 +8431,41 @@ INT                     ret;
             else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_ERROR)
             {
 
+                NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &writefds_found);
+            }
+
+            /* Is this a TCP socket? */
+            else if (nx_bsd_socket_array[i].nx_bsd_socket_tcp_socket)
+            {
+                /* Listening socket should not be added to the write ready list.
+                   Excluding this socket from further processing. */
+                if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_SERVER_MASTER_SOCKET)
+                {
+                    /* This if branch is intentionally empty. */
+                }
+
+                /* Check to see if there is a connection request pending.  */
+                else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_CONNECTION_REQUEST)
+                {
+
+                    /* Yes, add this socket to the write ready list.  */
+                    NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &writefds_found);
+                }
+
+                /* If a TCP socket is not connected, it shouldn't be in the write ready list regardless
+                   of its bind state. Excluding socket in this state from further processing.*/
+                else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_CONNECTED)
+                {
+                    /* Yes, add this socket to the write ready list.  */
+                    NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &writefds_found);
+                }
+            }
+
+            /* Is this BSD socket bound?  */
+            else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_BOUND)
+            {
+
+                /* Yes, add this socket to the write ready list.  */
                 NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &writefds_found);
             }
         }
@@ -8186,6 +8494,13 @@ INT                     ret;
 
             /* Check to see if there is an error.*/
             else if(nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_ERROR)
+            {
+
+                NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &exceptfds_found);
+            }
+
+            /* Is there urgent data the application has not taken yet? */
+            else if (nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_OOB_MARK)
             {
 
                 NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &exceptfds_found);
@@ -8226,19 +8541,29 @@ INT                     ret;
     suspend_request.nx_bsd_socket_suspend_actual_flags =  0;
 
     if(readfds)
-        suspend_request.nx_bsd_socket_suspend_read_fd_set =  *readfds;
+        suspend_request.nx_bsd_socket_suspend_read_request_fd_set =  *readfds;
     else
-        NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_read_fd_set);
+        NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_read_request_fd_set);
 
     if(writefds)
-        suspend_request.nx_bsd_socket_suspend_write_fd_set = *writefds;
+        suspend_request.nx_bsd_socket_suspend_write_request_fd_set = *writefds;
     else
-        NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_write_fd_set);
+        NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_write_request_fd_set);
 
     if(exceptfds)
-        suspend_request.nx_bsd_socket_suspend_exception_fd_set = *exceptfds;
+        suspend_request.nx_bsd_socket_suspend_exception_request_fd_set = *exceptfds;
     else
-        NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_exception_fd_set);
+        NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_exception_request_fd_set);
+
+    /* Clear the actual fd sets, which will be set in nx_bsd_select_wakeup().
+       Separating request filters from actual events prevents the spurious wakeup
+       issue where clearing one event set would leave others stale.
+       Note: All actual sets must be zeroed here as their fd_count contributes to
+       the return value of select(). The suspend_request is on the stack, so
+       users with high NX_BSD_MAX_SOCKETS should monitor stack usage. */
+    NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_read_fd_set);
+    NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_write_fd_set);
+    NX_BSD_FD_ZERO(&suspend_request.nx_bsd_socket_suspend_exception_fd_set);
 
     /* Temporarily disable preemption.  */
     tx_thread_preemption_change(current_thread_ptr, 0, &original_threshold);
@@ -8261,6 +8586,12 @@ INT                     ret;
            This happens if the wait option is set to zero. */
         if (status == TX_NO_EVENTS)
         {
+            if(readfds)
+                NX_BSD_FD_ZERO(readfds);
+            if(writefds)
+                NX_BSD_FD_ZERO(writefds);
+            if(exceptfds)
+                NX_BSD_FD_ZERO(exceptfds);
 
             /* Determine if the effected sockets are non blocking (zero ticks for the wait option). */
             if (ticks == 0)
@@ -8286,6 +8617,23 @@ INT                     ret;
     else
     {
 
+        /* Re-evaluate the exception request set against the socket OOB mark here,
+           the way POSIX select() re-polls every fd after the sleep. The mark
+           stays up until the application takes the urgent data with recv(..., MSG_OOB).  */
+        if (exceptfds)
+        {
+            for (i = 0; i < (nfds - NX_BSD_SOCKFD_START); i++)
+            {
+
+                if ((nx_bsd_socket_array[i].nx_bsd_socket_status_flags & NX_BSD_SOCKET_OOB_MARK) &&
+                    (NX_BSD_FD_ISSET(i + NX_BSD_SOCKFD_START, &suspend_request.nx_bsd_socket_suspend_exception_request_fd_set)))
+                {
+
+                    NX_BSD_FD_SET(i + NX_BSD_SOCKFD_START, &suspend_request.nx_bsd_socket_suspend_exception_fd_set);
+                }
+            }
+        }
+
         /* Otherwise, a receive event has been found. Simply copy the receive events.  */
         if(readfds)
             *readfds =  suspend_request.nx_bsd_socket_suspend_read_fd_set;
@@ -8310,7 +8658,7 @@ INT                     ret;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_tcp_receive_notify                           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8343,14 +8691,6 @@ INT                     ret;
 /*                                                                        */
 /*    NetX                                                                */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID  nx_bsd_tcp_receive_notify(NX_TCP_SOCKET *socket_ptr)
 {
@@ -8369,14 +8709,415 @@ UINT                    bsd_socket_index;
 
     /* Now check if the socket may have been released (e.g. socket closed) while
        waiting for the mutex. */
-    if( socket_ptr -> nx_tcp_socket_id == 0 )
+    if (socket_ptr -> nx_tcp_socket_id == 0)
     {
 
         return;
     }
 
+    /* Process an urgent byte before waking a higher-priority select() caller for readable
+       data.  The receive callback runs before the TCP urgent callback, so waking first could
+       let select() return without the exception descriptor set.  The newly received segment
+       is normally at the queue tail, so a queue scan is not needed here.  */
+    nx_bsd_tcp_oob_data_process(&nx_bsd_socket_array[bsd_socket_index], NX_FALSE);
+
     /* Check the suspended socket list for one ready to receive or send packets. */
     nx_bsd_select_wakeup(bsd_socket_index, FDSET_READ);
+
+
+    return;
+}
+
+
+
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    nx_bsd_tcp_oob_data_process                         PORTABLE C      */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    This function extracts the TCP urgent byte from the segment that    */
+/*    just arrived, places it in the socket out-of-band queue and marks   */
+/*    the socket so that select() reports an exception until the          */
+/*    application takes the data with recv(..., MSG_OOB).                 */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    bsd_socket_ptr                        Pointer to the BSD socket     */
+/*    scan_queue                            Whether to scan queued data   */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    None                                                                */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*                                                                        */
+/*    nx_bsd_tcp_receive_notify                                           */
+/*    nx_bsd_tcp_exception_notify                                         */
+/*                                                                        */
+/**************************************************************************/
+static VOID  nx_bsd_tcp_oob_data_process(NX_BSD_SOCKET *bsd_socket_ptr, UINT scan_queue)
+{
+TX_INTERRUPT_SAVE_AREA
+
+NX_TCP_SOCKET   *tcp_socket_ptr;
+NX_PACKET       *packet_ptr;
+UINT             tail_processed;
+
+    tcp_socket_ptr =  bsd_socket_ptr -> nx_bsd_socket_tcp_socket;
+
+    /* Urgent data exists on TCP sockets only.  */
+    if (tcp_socket_ptr == NX_NULL)
+    {
+        return;
+    }
+
+    TX_DISABLE
+
+    /* That segment was appended to the queue, so in the common case the urgent byte sits in
+       the queue tail and there is no need to walk the queue at all.  */
+    packet_ptr =  tcp_socket_ptr -> nx_tcp_socket_receive_queue_tail;
+    tail_processed =  NX_FALSE;
+
+    if (packet_ptr != NX_NULL)
+    {
+        tail_processed =  nx_bsd_tcp_oob_packet_process(bsd_socket_ptr, packet_ptr);
+    }
+
+    if ((scan_queue == NX_TRUE) && (tail_processed == NX_FALSE))
+    {
+
+        /* Nothing new in the tail, so the segment went in ahead of it (out of order).  Walk
+           the queue.  It is a singly linked list whose tail does not have a NULL next
+           pointer, so stop on the tail itself.  */
+        packet_ptr =  tcp_socket_ptr -> nx_tcp_socket_receive_queue_head;
+
+        while (packet_ptr != NX_NULL)
+        {
+
+            nx_bsd_tcp_oob_packet_process(bsd_socket_ptr, packet_ptr);
+
+            if (packet_ptr == tcp_socket_ptr -> nx_tcp_socket_receive_queue_tail)
+            {
+                break;
+            }
+
+            packet_ptr =  packet_ptr -> nx_packet_union_next.nx_packet_tcp_queue_next;
+        }
+    }
+
+    TX_RESTORE
+
+    return;
+}
+
+
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    nx_bsd_tcp_oob_packet_process                       PORTABLE C      */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    This function examines one queued TCP segment.  If it carries an    */
+/*    urgent byte that has not been taken yet, the byte is copied into    */
+/*    the socket out-of-band queue, removed from the in-band stream, and  */
+/*    the socket is marked so that select() reports an exception.         */
+/*                                                                        */
+/*    The caller must have interrupts disabled, and the packet must still */
+/*    be on the TCP receive queue so that its TCP header is still at the  */
+/*    prepend pointer.                                                    */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    bsd_socket_ptr                        Pointer to the BSD socket     */
+/*    packet_ptr                            Queued segment to examine     */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    NX_TRUE                               A new urgent byte was found   */
+/*    NX_FALSE                              Nothing new in this segment   */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*                                                                        */
+/*    nx_bsd_tcp_oob_data_process                                         */
+/*                                                                        */
+/**************************************************************************/
+static UINT  nx_bsd_tcp_oob_packet_process(NX_BSD_SOCKET *bsd_socket_ptr, NX_PACKET *packet_ptr)
+{
+NX_TCP_HEADER   *tcp_header_ptr;
+NX_PACKET       *work_packet_ptr;
+ULONG            header_length;
+ULONG            fragment_length;
+ULONG            payload_length;
+ULONG            urgent_pointer;
+ULONG            urgent_offset;
+ULONG            urgent_sequence;
+ULONG            remaining_bytes;
+UCHAR           *data_start_ptr;
+UCHAR           *urgent_byte_ptr;
+
+    /* A queued packet still carries its TCP header at the prepend pointer; NetX strips the
+       header only when the packet is handed to the application.  */
+    tcp_header_ptr =  (NX_TCP_HEADER *)packet_ptr -> nx_packet_prepend_ptr;
+
+    if (!(tcp_header_ptr -> nx_tcp_header_word_3 & NX_TCP_URG_BIT))
+    {
+        return(NX_FALSE);
+    }
+
+    /* The urgent pointer is the lower half of header word 4 and points one byte past the
+       last byte of urgent data (RFC 1122, Section 4.2.2.4).  */
+    urgent_pointer =  tcp_header_ptr -> nx_tcp_header_word_4 & NX_LOWER_16_MASK;
+
+    if (urgent_pointer == 0)
+    {
+        return(NX_FALSE);
+    }
+
+    header_length =  (tcp_header_ptr -> nx_tcp_header_word_3 >> NX_TCP_HEADER_SHIFT) * (ULONG)sizeof(ULONG);
+
+    if (packet_ptr -> nx_packet_length < header_length)
+    {
+        return(NX_FALSE);
+    }
+
+    payload_length =  packet_ptr -> nx_packet_length - header_length;
+    urgent_offset =  urgent_pointer - 1;
+    urgent_sequence =  tcp_header_ptr -> nx_tcp_sequence_number + urgent_offset;
+
+    /* An urgent pointer may refer to data in a later TCP segment.  Report the indication now,
+       but do not record the sequence as processed until the byte is actually available.  */
+    if (urgent_offset >= payload_length)
+    {
+        bsd_socket_ptr -> nx_bsd_socket_status_flags |= NX_BSD_SOCKET_OOB_MARK;
+        return(NX_FALSE);
+    }
+
+    work_packet_ptr =  packet_ptr;
+    data_start_ptr =  packet_ptr -> nx_packet_prepend_ptr + header_length;
+
+    for (;;)
+    {
+        fragment_length =  (ULONG)(work_packet_ptr -> nx_packet_append_ptr - data_start_ptr);
+
+        if (urgent_offset < fragment_length)
+        {
+            urgent_byte_ptr =  data_start_ptr + urgent_offset;
+            break;
+        }
+
+        urgent_offset -= fragment_length;
+
+#ifndef NX_DISABLE_PACKET_CHAIN
+        work_packet_ptr =  work_packet_ptr -> nx_packet_next;
+
+        if (work_packet_ptr == NX_NULL)
+        {
+            return(NX_FALSE);
+        }
+
+        data_start_ptr =  work_packet_ptr -> nx_packet_prepend_ptr;
+#else
+        return(NX_FALSE);
+#endif /* NX_DISABLE_PACKET_CHAIN */
+    }
+
+    /* Take each urgent byte once.  Retransmissions, a run of segments repeating the URG bit,
+       and segments still queued from an earlier callback all point at a sequence number that
+       is not newer than the one already taken, so compare as a TCP sequence number (signed
+       difference, wrap safe).  A test for inequality would take those already processed
+       segments again on every callback.  Only the newest urgent byte is of interest anyway,
+       which is what POSIX out-of-band data amounts to.  */
+    if ((bsd_socket_ptr -> nx_bsd_socket_status_flags & NX_BSD_SOCKET_OOB_SEQUENCE_VALID) &&
+        ((INT)(urgent_sequence - bsd_socket_ptr -> nx_bsd_socket_oob_sequence) <= 0))
+    {
+        return(NX_FALSE);
+    }
+
+    bsd_socket_ptr -> nx_bsd_socket_oob_sequence =  urgent_sequence;
+    bsd_socket_ptr -> nx_bsd_socket_status_flags |= (NX_BSD_SOCKET_OOB_SEQUENCE_VALID | NX_BSD_SOCKET_OOB_MARK);
+
+    /* Queue the urgent byte.  When the queue is full the oldest byte is dropped; POSIX keeps
+       only the newest urgent byte anyway.  */
+    bsd_socket_ptr -> nx_bsd_socket_oob_queue[bsd_socket_ptr -> nx_bsd_socket_oob_write_index] = *urgent_byte_ptr;
+    bsd_socket_ptr -> nx_bsd_socket_oob_write_index =
+        (UCHAR)((bsd_socket_ptr -> nx_bsd_socket_oob_write_index + 1) % NX_BSD_SOCKET_OOB_QUEUE_SIZE);
+
+    if (bsd_socket_ptr -> nx_bsd_socket_oob_count < NX_BSD_SOCKET_OOB_QUEUE_SIZE)
+    {
+        bsd_socket_ptr -> nx_bsd_socket_oob_count++;
+    }
+    else
+    {
+
+        /* Full: the write index just overwrote the oldest byte.  */
+        bsd_socket_ptr -> nx_bsd_socket_oob_read_index = bsd_socket_ptr -> nx_bsd_socket_oob_write_index;
+    }
+
+    /* Remove the urgent byte from the in-band stream.  */
+    remaining_bytes =  (ULONG)(work_packet_ptr -> nx_packet_append_ptr - (urgent_byte_ptr + 1));
+
+    if (remaining_bytes != 0)
+    {
+        memmove(urgent_byte_ptr, urgent_byte_ptr + 1, remaining_bytes); /* Use case of memmove is verified. */
+    }
+
+    work_packet_ptr -> nx_packet_append_ptr--;
+    packet_ptr -> nx_packet_length--;
+
+    /* NetX returns receive window space from the packet length at delivery time, so hand back
+       the byte that will never be delivered.  This runs on the IP thread, which owns this
+       field.  */
+    bsd_socket_ptr -> nx_bsd_socket_tcp_socket -> nx_tcp_socket_rx_window_current++;
+
+    return(NX_TRUE);
+}
+
+
+
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    nx_bsd_tcp_oob_data_get                             PORTABLE C      */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    This function hands the queued out-of-band bytes to a caller of     */
+/*    recv(..., MSG_OOB) and clears the socket out-of-band mark once the  */
+/*    queue runs empty, unless MSG_PEEK was requested.  MSG_OOB never     */
+/*    suspends the caller.                                                */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    bsd_socket_ptr                        Pointer to the BSD socket     */
+/*    iov                                   Caller's buffer list          */
+/*    iovlen                                Number of buffers             */
+/*    flags                                 Receive operation flags       */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    Number of bytes copied, or NX_SOC_ERROR                             */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*                                                                        */
+/*    nx_bsd_recv_internal                                                */
+/*                                                                        */
+/**************************************************************************/
+static INT  nx_bsd_tcp_oob_data_get(NX_BSD_SOCKET *bsd_socket_ptr, struct nx_bsd_iovec *iov, size_t iovlen,
+                                    INT flags)
+{
+TX_INTERRUPT_SAVE_AREA
+
+ULONG    bytes_copied;
+UCHAR   *buffer_ptr;
+UCHAR    oob_count;
+UCHAR    read_index;
+size_t   buffer_size;
+
+    /* Urgent data exists on TCP sockets only.  */
+    if (bsd_socket_ptr -> nx_bsd_socket_tcp_socket == NX_NULL)
+    {
+
+        nx_bsd_set_errno(EOPNOTSUPP);
+
+        NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+        return(NX_SOC_ERROR);
+    }
+
+    bytes_copied =  0;
+
+    TX_DISABLE
+
+    oob_count =  bsd_socket_ptr -> nx_bsd_socket_oob_count;
+    read_index =  bsd_socket_ptr -> nx_bsd_socket_oob_read_index;
+
+    while ((iovlen != 0) && (oob_count != 0))
+    {
+
+        buffer_ptr =  (UCHAR *)iov -> iov_base;
+        buffer_size = iov -> iov_len;
+
+        while ((buffer_size != 0) && (oob_count != 0))
+        {
+
+            *buffer_ptr =  bsd_socket_ptr -> nx_bsd_socket_oob_queue[read_index];
+            read_index =  (UCHAR)((read_index + 1) % NX_BSD_SOCKET_OOB_QUEUE_SIZE);
+            oob_count--;
+
+            buffer_ptr++;
+            buffer_size--;
+            bytes_copied++;
+        }
+
+        iovlen--;
+        iov++;
+    }
+
+    /* MSG_PEEK copies data without changing the queue or the exception mark.  */
+    if ((flags & MSG_PEEK) == 0)
+    {
+        bsd_socket_ptr -> nx_bsd_socket_oob_read_index =  read_index;
+        bsd_socket_ptr -> nx_bsd_socket_oob_count =  oob_count;
+
+        /* The application has taken the urgent data, so the socket is no longer marked.  */
+        if (oob_count == 0)
+        {
+            bsd_socket_ptr -> nx_bsd_socket_status_flags &= (ULONG)(~NX_BSD_SOCKET_OOB_MARK);
+        }
+    }
+
+    TX_RESTORE
+
+    /* No urgent data pending.  */
+    if (bytes_copied == 0)
+    {
+
+        nx_bsd_set_errno(EWOULDBLOCK);
+
+        NX_BSD_ERROR(NX_SOC_ERROR, __LINE__);
+        return(NX_SOC_ERROR);
+    }
+
+    return((INT)bytes_copied);
+}
+
+
+
+static VOID  nx_bsd_tcp_exception_notify(NX_TCP_SOCKET *socket_ptr)
+{
+UINT                    bsd_socket_index;
+
+    /* Figure out what BSD socket this is.  */
+    bsd_socket_index =  (UINT) socket_ptr -> nx_tcp_socket_reserved_ptr;
+
+    /* Determine if this is a good index into the BSD socket array.  */
+    if (bsd_socket_index >= NX_BSD_MAX_SOCKETS)
+    {
+
+        /* Bad socket index... simply return!  */
+        return;
+    }
+
+    /* Now check if the socket may have been released (e.g. socket closed) while
+       waiting for the mutex. */
+    if (socket_ptr -> nx_tcp_socket_id == 0)
+    {
+
+        return;
+    }
+
+    nx_bsd_tcp_oob_data_process(&nx_bsd_socket_array[bsd_socket_index], NX_TRUE);
+
+    /* Check the suspended socket list only when there is urgent data to report. */
+    if (nx_bsd_socket_array[bsd_socket_index].nx_bsd_socket_status_flags & NX_BSD_SOCKET_OOB_MARK)
+    {
+        nx_bsd_select_wakeup(bsd_socket_index, FDSET_EXCEPTION);
+    }
 
 
     return;
@@ -8388,7 +9129,7 @@ UINT                    bsd_socket_index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_tcp_establish_notify                         PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8420,14 +9161,6 @@ UINT                    bsd_socket_index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX                                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 #ifndef NX_DISABLE_EXTENDED_NOTIFY_SUPPORT
@@ -8508,7 +9241,7 @@ UINT                    master_socket_index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_tcp_socket_disconnect_notify                 PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8540,14 +9273,6 @@ UINT                    master_socket_index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX                                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID  nx_bsd_tcp_socket_disconnect_notify(NX_TCP_SOCKET *socket_ptr)
@@ -8667,7 +9392,7 @@ UINT                    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_udp_receive_notify                           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8700,14 +9425,6 @@ UINT                    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX                                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID  nx_bsd_udp_receive_notify(NX_UDP_SOCKET *socket_ptr)
@@ -8744,7 +9461,7 @@ NX_UDP_SOCKET           *udp_socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    FD_SET                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8769,17 +9486,6 @@ NX_UDP_SOCKET           *udp_socket_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID  NX_BSD_FD_SET(INT fd, nx_bsd_fd_set *fdset)
@@ -8824,7 +9530,7 @@ UINT    index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    FD_CLR                                              PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8849,17 +9555,6 @@ UINT    index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID  NX_BSD_FD_CLR(INT fd, nx_bsd_fd_set *fdset)
@@ -8905,7 +9600,7 @@ UINT    index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    FD_ISSET                                            PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -8931,14 +9626,6 @@ UINT    index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 INT  NX_BSD_FD_ISSET(INT fd, nx_bsd_fd_set *fdset)
@@ -8984,7 +9671,7 @@ UINT    index;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    FD_ZERO                                             PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9008,17 +9695,6 @@ UINT    index;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID  NX_BSD_FD_ZERO(nx_bsd_fd_set *fdset)
@@ -9045,7 +9721,7 @@ INT     i;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_raw_packet_filter                            PORTABLE C      */
-/*                                                           6.1.9        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9077,18 +9753,6 @@ INT     i;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX Duo                                                            */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            fixed NULL pointer access   */
-/*                                            for raw socket,             */
-/*                                            resulting in version 6.1.9  */
 /*                                                                        */
 /**************************************************************************/
 static UINT  nx_bsd_raw_packet_filter(NX_IP *ip_ptr, ULONG protocol, NX_PACKET *packet_ptr)
@@ -9199,7 +9863,7 @@ NX_BSD_SOCKET * bsd_socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_raw_receive_notify                           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9233,14 +9897,6 @@ NX_BSD_SOCKET * bsd_socket_ptr;
 /*                                                                        */
 /*    NetX                                                                */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  nx_bsd_raw_receive_notify(NX_IP *ip_ptr, UINT bsd_socket_index)
 {
@@ -9259,7 +9915,7 @@ VOID  nx_bsd_raw_receive_notify(NX_IP *ip_ptr, UINT bsd_socket_index)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_raw_packet_receive                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9289,17 +9945,6 @@ VOID  nx_bsd_raw_receive_notify(NX_IP *ip_ptr, UINT bsd_socket_index)
 /*    select                              Checks for receive packets      */
 /*    recv                                Checks the specified socket for */
 /*                                           received packets             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 UINT nx_bsd_raw_packet_receive(NX_BSD_SOCKET *bsd_socket_ptr, NX_PACKET **packet_ptr)
@@ -9366,7 +10011,7 @@ UINT nx_bsd_raw_packet_receive(NX_BSD_SOCKET *bsd_socket_ptr, NX_PACKET **packet
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_raw_packet_info_extract                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9394,14 +10039,6 @@ UINT nx_bsd_raw_packet_receive(NX_BSD_SOCKET *bsd_socket_ptr, NX_PACKET **packet
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  nx_bsd_raw_packet_info_extract(NX_PACKET *packet_ptr, NXD_ADDRESS *address, UINT *interface_index)
@@ -9478,7 +10115,7 @@ NX_INTERFACE    *if_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_set_socket_timed_wait_callback               PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9514,14 +10151,6 @@ NX_INTERFACE    *if_ptr = NX_NULL;
 /*                                                                        */
 /*    NetX                                                                */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  nx_bsd_socket_timed_wait_callback(NX_TCP_SOCKET *tcp_socket_ptr)
 {
@@ -9540,7 +10169,7 @@ VOID  nx_bsd_socket_timed_wait_callback(NX_TCP_SOCKET *tcp_socket_ptr)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_packet_data_extract_offset                       PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9571,15 +10200,6 @@ VOID  nx_bsd_socket_timed_wait_callback(NX_TCP_SOCKET *tcp_socket_ptr)
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 #ifdef NX_BSD_INCLUDE_DATA_EXTRACT_OFFSET
@@ -9708,7 +10328,7 @@ NX_PACKET   *working_packet_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_timer_entry                                  PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9736,14 +10356,6 @@ NX_PACKET   *working_packet_ptr;
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 #ifdef NX_BSD_TIMEOUT_PROCESS_IN_TIMER
 VOID  nx_bsd_timer_entry(ULONG info)
@@ -9758,7 +10370,7 @@ VOID  nx_bsd_timer_entry(ULONG info)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_socket_set_inherited_settings                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9786,14 +10398,6 @@ VOID  nx_bsd_timer_entry(ULONG info)
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    ThreadX                                                             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT nx_bsd_socket_set_inherited_settings(UINT master_sock_id, UINT secondary_sock_id)
@@ -9835,7 +10439,7 @@ UINT nx_bsd_socket_set_inherited_settings(UINT master_sock_id, UINT secondary_so
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_isspace                                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9862,14 +10466,6 @@ UINT nx_bsd_socket_set_inherited_settings(UINT master_sock_id, UINT secondary_so
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static UINT nx_bsd_isspace(UCHAR c)
 {
@@ -9880,7 +10476,7 @@ static UINT nx_bsd_isspace(UCHAR c)
         return NX_TRUE;
     }
     /* Check for a single space character*/
-    else if (c == 20)
+    else if (c == ' ')
     {
         return NX_TRUE;
     }
@@ -9895,7 +10491,7 @@ static UINT nx_bsd_isspace(UCHAR c)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_islower                                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9922,14 +10518,6 @@ static UINT nx_bsd_isspace(UCHAR c)
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static UINT nx_bsd_islower(UCHAR c)
 {
@@ -9950,7 +10538,7 @@ static UINT nx_bsd_islower(UCHAR c)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_isdigit                                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -9977,14 +10565,6 @@ static UINT nx_bsd_islower(UCHAR c)
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static UINT nx_bsd_isdigit(UCHAR c)
 {
@@ -10004,7 +10584,7 @@ static UINT nx_bsd_isdigit(UCHAR c)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_isxdigit                                     PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10031,14 +10611,6 @@ static UINT nx_bsd_isdigit(UCHAR c)
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    ThreadX                                                             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT nx_bsd_isxdigit(UCHAR c)
@@ -10070,7 +10642,7 @@ static UINT nx_bsd_isxdigit(UCHAR c)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    set_errno                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10097,17 +10669,6 @@ static UINT nx_bsd_isxdigit(UCHAR c)
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 VOID nx_bsd_set_errno(INT tx_errno)
 {
@@ -10131,7 +10692,7 @@ TX_THREAD       *current_thread_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    get_errno                                           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10158,14 +10719,6 @@ TX_THREAD       *current_thread_ptr;
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 INT _nxd_get_errno()
 {
@@ -10191,7 +10744,7 @@ TX_THREAD       *current_thread_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_select_wakeup                                PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10222,40 +10775,27 @@ TX_THREAD       *current_thread_ptr;
 /*                                                                        */
 /*    nx_bsd_timeout_process                                              */
 /*    nx_bsd_tcp_receive_notify                                           */
+/*    nx_bsd_tcp_exception_notify                                         */
 /*    nx_bsd_tcp_establish_notify                                         */
 /*    nx_bsd_tcp_socket_disconnect_notify                                 */
 /*    nx_bsd_raw_receive_notify                                           */
 /*    nx_bsd_udp_packet_received                                          */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 static VOID nx_bsd_select_wakeup(UINT sock_id, UINT fd_sets)
 {
 TX_INTERRUPT_SAVE_AREA
-nx_bsd_fd_set           local_fd;
 TX_THREAD               *suspended_thread;
 ULONG                   suspended_count;
 ULONG                   original_suspended_count;
 NX_BSD_SOCKET_SUSPEND   *suspend_info;
+INT                     bsd_sock_id;
 
 
     /* At this point the thread should NOT own the IP mutex, and it must own the
        BSD mutex. */
 
-
-    NX_BSD_FD_ZERO(&local_fd);
-    NX_BSD_FD_SET((INT)sock_id + NX_BSD_SOCKFD_START, &local_fd);
-
+    bsd_sock_id = (INT)sock_id + NX_BSD_SOCKFD_START;
     /* Disable interrupts temporarily.  */
     TX_DISABLE
 
@@ -10280,11 +10820,19 @@ NX_BSD_SOCKET_SUSPEND   *suspend_info;
             suspend_info =  (NX_BSD_SOCKET_SUSPEND *) suspended_thread -> tx_thread_additional_suspend_info;
 
             /* Now determine if this thread was waiting for this socket.  */
-            if ((fd_sets & FDSET_READ) && (NX_BSD_FD_ISSET((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_read_fd_set)))
+            if ((fd_sets & FDSET_READ) && (NX_BSD_FD_ISSET(bsd_sock_id, &suspend_info -> nx_bsd_socket_suspend_read_request_fd_set)))
             {
+                NX_BSD_FD_SET(bsd_sock_id, &suspend_info -> nx_bsd_socket_suspend_read_fd_set);
 
-                /* Copy the local fd over so that the return shows the receive socket.  */
-                suspend_info -> nx_bsd_socket_suspend_read_fd_set = local_fd;
+                /* Adjust the suspension type so that the event flag set below will wakeup the thread 
+                   selecting.  */
+                suspended_thread -> tx_thread_suspend_info =  NX_BSD_RECEIVE_EVENT;
+            }
+
+            /* Now determine if this thread was waiting for this socket.  */
+            if ((fd_sets & FDSET_WRITE) && (NX_BSD_FD_ISSET(bsd_sock_id, &suspend_info -> nx_bsd_socket_suspend_write_request_fd_set)))
+            {
+                NX_BSD_FD_SET(bsd_sock_id, &suspend_info -> nx_bsd_socket_suspend_write_fd_set);
 
                 /* Adjust the suspension type so that the event flag set below will wakeup the thread
                    selecting.  */
@@ -10292,52 +10840,13 @@ NX_BSD_SOCKET_SUSPEND   *suspend_info;
             }
 
             /* Now determine if this thread was waiting for this socket.  */
-            if ((fd_sets & FDSET_WRITE) && (NX_BSD_FD_ISSET((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_write_fd_set)))
+            if ((fd_sets & FDSET_EXCEPTION) && (NX_BSD_FD_ISSET(bsd_sock_id, &suspend_info -> nx_bsd_socket_suspend_exception_request_fd_set)))
             {
-
-                /* Copy the local fd over so that the return shows the receive socket.  */
-                suspend_info -> nx_bsd_socket_suspend_write_fd_set = local_fd;
+                NX_BSD_FD_SET(bsd_sock_id, &suspend_info -> nx_bsd_socket_suspend_exception_fd_set);
 
                 /* Adjust the suspension type so that the event flag set below will wakeup the thread
                    selecting.  */
                 suspended_thread -> tx_thread_suspend_info =  NX_BSD_RECEIVE_EVENT;
-            }
-
-            /* Now determine if this thread was waiting for this socket.  */
-            if ((fd_sets & FDSET_EXCEPTION) && (NX_BSD_FD_ISSET((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_exception_fd_set)))
-            {
-
-                /* Copy the local fd over so that the return shows the receive socket.  */
-                suspend_info -> nx_bsd_socket_suspend_exception_fd_set = local_fd;
-
-                /* Adjust the suspension type so that the event flag set below will wakeup the thread
-                   selecting.  */
-                suspended_thread -> tx_thread_suspend_info =  NX_BSD_RECEIVE_EVENT;
-            }
-
-            /* Clear FD that is not set. */
-            if (suspended_thread -> tx_thread_suspend_info == NX_BSD_RECEIVE_EVENT)
-            {
-                if (!(fd_sets & FDSET_READ) && (NX_BSD_FD_ISSET((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_read_fd_set)))
-                {
-
-                    /* Clear read FD. */
-                    NX_BSD_FD_CLR((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_read_fd_set);
-                }
-
-                if (!(fd_sets & FDSET_WRITE) && (NX_BSD_FD_ISSET((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_write_fd_set)))
-                {
-
-                    /* Clear write FD. */
-                    NX_BSD_FD_CLR((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_write_fd_set);
-                }
-
-                if (!(fd_sets & FDSET_EXCEPTION) && (NX_BSD_FD_ISSET((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_exception_fd_set)))
-                {
-
-                    /* Clear exception FD. */
-                    NX_BSD_FD_CLR((INT)sock_id + NX_BSD_SOCKFD_START, &suspend_info -> nx_bsd_socket_suspend_exception_fd_set);
-                }
             }
         }
 
@@ -10381,7 +10890,7 @@ NX_BSD_SOCKET_SUSPEND   *suspend_info;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_set_error_code                               PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10407,17 +10916,6 @@ NX_BSD_SOCKET_SUSPEND   *suspend_info;
 /*                                                                        */
 /*    connect                                                             */
 /*    bind                                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 static VOID nx_bsd_set_error_code(NX_BSD_SOCKET *bsd_socket_ptr, UINT status_code)
@@ -10493,7 +10991,7 @@ static VOID nx_bsd_set_error_code(NX_BSD_SOCKET *bsd_socket_ptr, UINT status_cod
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_udp_packet_received                          PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10526,14 +11024,6 @@ static VOID nx_bsd_set_error_code(NX_BSD_SOCKET *bsd_socket_ptr, UINT status_cod
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    nx_bsd_udp_receive_notify                                           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID nx_bsd_udp_packet_received(INT sockID, NX_PACKET *packet_ptr)
@@ -10724,7 +11214,7 @@ NX_INTERFACE   *interface_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_tcp_syn_received_notify                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10750,14 +11240,6 @@ NX_INTERFACE   *interface_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX Duo                                                            */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT  nx_bsd_tcp_syn_received_notify(NX_TCP_SOCKET *socket_ptr, NX_PACKET *packet_ptr)
@@ -10871,7 +11353,7 @@ NX_INTERFACE   *interface_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_tcp_create_listen_socket                     PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -10901,17 +11383,6 @@ NX_INTERFACE   *interface_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX Duo                                                            */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 static INT nx_bsd_tcp_create_listen_socket(INT master_sockid, INT backlog)
@@ -11111,7 +11582,7 @@ INT                 secondary_sockID = NX_BSD_MAX_SOCKETS;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_tcp_pending_connection                       PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -11139,14 +11610,6 @@ INT                 secondary_sockID = NX_BSD_MAX_SOCKETS;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX Duo                                                            */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID nx_bsd_tcp_pending_connection(UINT local_port, NX_TCP_SOCKET *socket_ptr)
@@ -11215,7 +11678,7 @@ UINT                         ret;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_find_interface_by_source_addr                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -11242,14 +11705,6 @@ UINT                         ret;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    nx_bsd_send_internal                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static INT   nx_bsd_find_interface_by_source_addr(UINT addr_family, ULONG* ip_addr)
@@ -11310,7 +11765,7 @@ ULONG ipv6_addr[4];
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxd_bsd_ipv4_packet_send                           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -11343,14 +11798,6 @@ ULONG ipv6_addr[4];
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    nx_bsd_send_internal                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID  _nxd_bsd_ipv4_packet_send(NX_PACKET *packet_ptr)
@@ -12200,7 +12647,7 @@ ULONG                   destination_ip;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxd_bsd_ipv6_packet_send                           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -12240,14 +12687,6 @@ ULONG                   destination_ip;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    nx_bsd_send_internal                                                */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID _nxd_bsd_ipv6_packet_send(NX_PACKET *packet_ptr, ULONG *src_addr, ULONG *dest_addr)
@@ -12724,7 +13163,7 @@ NX_IP          *ip_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxd_bsd_swap_ipv6_extension_headers                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -12752,14 +13191,6 @@ NX_IP          *ip_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX Duo BSD Layer Source Code                                      */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID  _nxd_bsd_swap_ipv6_extension_headers(NX_PACKET *packet_ptr, UCHAR header_type)
@@ -12824,7 +13255,7 @@ NX_IPV6_HEADER_OPTION           *option;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_pppoe_internal_sendto                        PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -12859,22 +13290,11 @@ NX_IPV6_HEADER_OPTION           *option;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
-static INT nx_bsd_pppoe_internal_sendto(NX_BSD_SOCKET *bsd_socket_ptr, CHAR *msg, INT msgLength, INT flags,  struct nx_bsd_sockaddr* destAddr, INT destAddrLen)
+static INT nx_bsd_pppoe_internal_sendto(NX_BSD_SOCKET *bsd_socket_ptr, CHAR *msg, INT msgLength, INT flags, const struct nx_bsd_sockaddr* destAddr, INT destAddrLen)
 {
 UINT                if_index;
-struct nx_bsd_sockaddr_ll
+const struct nx_bsd_sockaddr_ll
                     *destAddr_ll;
 #if 0
 ULONG               src_mac_msw;
@@ -12915,7 +13335,7 @@ NX_PACKET          *packet_ptr = NX_NULL;
         return(NX_SOC_ERROR);
     }
 
-    destAddr_ll = (struct nx_bsd_sockaddr_ll*)destAddr;
+    destAddr_ll = (const struct nx_bsd_sockaddr_ll*)destAddr;
 
     if((destAddr_ll -> sll_protocol != ETHERTYPE_PPPOE_SESS) && (destAddr_ll -> sll_protocol != ETHERTYPE_PPPOE_DISC))
     {
@@ -13038,7 +13458,7 @@ NX_PACKET          *packet_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_bsd_pppoe_packet_received                       PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -13066,14 +13486,6 @@ NX_PACKET          *packet_ptr = NX_NULL;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_bsd_pppoe_packet_received(NX_PACKET *packet_ptr, UINT frame_type, UINT interface_id)
@@ -13147,7 +13559,7 @@ NX_BSD_SOCKET *bsd_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_bsd_hardware_internal_sendto                    PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -13182,22 +13594,11 @@ NX_BSD_SOCKET *bsd_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  12-31-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            added nx_link layer,        */
-/*                                            resulting in version 6.4.0  */
-/*                                                                        */
 /**************************************************************************/
-static INT _nx_bsd_hardware_internal_sendto(NX_BSD_SOCKET *bsd_socket_ptr, CHAR *msg, INT msgLength, INT flags,  struct nx_bsd_sockaddr* destAddr, INT destAddrLen)
+static INT _nx_bsd_hardware_internal_sendto(NX_BSD_SOCKET *bsd_socket_ptr, CHAR *msg, INT msgLength, INT flags, const struct nx_bsd_sockaddr* destAddr, INT destAddrLen)
 {
 UINT                if_index;
-struct nx_bsd_sockaddr_ll
+const struct nx_bsd_sockaddr_ll
                    *destAddr_ll;
 UINT                status;
 NX_PACKET          *packet_ptr = NX_NULL;
@@ -13233,7 +13634,7 @@ NX_PACKET          *packet_ptr = NX_NULL;
         return(NX_SOC_ERROR);
     }
 
-    destAddr_ll = (struct nx_bsd_sockaddr_ll*)destAddr;
+    destAddr_ll = (const struct nx_bsd_sockaddr_ll*)destAddr;
 
     /* Validate the interface ID */
     if_index = (UINT)(destAddr_ll -> sll_ifindex);
@@ -13338,7 +13739,7 @@ NX_PACKET          *packet_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_bsd_hardware_packet_received                    PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -13364,14 +13765,6 @@ NX_PACKET          *packet_ptr = NX_NULL;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID  _nx_bsd_hardware_packet_received(NX_PACKET *packet_ptr, UCHAR *consumed)
@@ -13446,7 +13839,7 @@ NX_BSD_SOCKET *bsd_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_bsd_ethernet_receive_notify                     PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yanwu Cai, Microsoft Corporation                                    */
@@ -13481,12 +13874,6 @@ NX_BSD_SOCKET *bsd_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  12-31-2023     Yanwu Cai                Initial Version 6.4.0         */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_bsd_ethernet_receive_notify(NX_IP *ip_ptr, UINT interface_index, NX_PACKET *packet_ptr,
@@ -13568,13 +13955,170 @@ NX_BSD_SOCKET *bsd_ptr;
 #endif /* NX_BSD_RAW_SUPPORT */
 
 
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    nx_bsd_inet_pton_ipv4                               PORTABLE C      */
+/*                                                           6.x          */
+/*  AUTHOR                                                                */
+/*                                                                        */
+/*                                                                        */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    This function converts an IPv4 address in dotted decimal notation   */
+/*    into a numeric IP address, applying the strict rules inet_pton()    */
+/*    is required to enforce.  Only the four part a.b.c.d form is         */
+/*    accepted; every part must be a decimal number in the range 0 to     */
+/*    255 written without a leading zero, and no other character, not     */
+/*    even white space, may appear anywhere in the string.  The           */
+/*    abbreviated a, a.b and a.b.c forms and the octal and hexadecimal    */
+/*    notations accepted by inet_aton() are all rejected here.            */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    address_buffer_ptr                    String holding the IP address */
+/*    addr                                  Struct to store the IP address*/
+/*                                          (optional, may be NX_NULL)    */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    1                                     Successful conversion         */
+/*    0                                     Error during conversion       */
+/*                                                                        */
+/*  CALLS                                                                 */
+/*                                                                        */
+/*    nx_bsd_isdigit                        Indicate char is a number     */
+/*    htonl                                 Convert to network byte order */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*                                                                        */
+/*    NetX Duo BSD Layer Source Code                                      */
+/*                                                                        */
+/**************************************************************************/
+static INT nx_bsd_inet_pton_ipv4(const CHAR *address_buffer_ptr, struct nx_bsd_in_addr *addr)
+{
+ULONG        value;
+ULONG        part;
+UINT         part_count;
+UINT         digit_flag;
+UCHAR        tempchar;
+const UCHAR *buffer_ptr;
+
+    /* Set local variables. */
+    buffer_ptr = (const UCHAR *) address_buffer_ptr;
+
+    /* Initialize the address being built, the part being accumulated, the number of
+       parts completed so far and the indication that the current part already has at
+       least one digit. */
+    value      = 0;
+    part       = 0;
+    part_count = 0;
+    digit_flag = NX_FALSE;
+
+    /* Get the first character. */
+    tempchar = *buffer_ptr;
+
+    /* Parse the characters from the input buffer. */
+    while (tempchar != '\0')
+    {
+
+        /* Check if this character is a decimal digit. */
+        if (nx_bsd_isdigit(tempchar))
+        {
+
+            /* It is.  A part written with a leading zero is not valid: if a digit was
+               already accepted for this part and the part is still zero, that digit
+               was a '0'. */
+            if ((digit_flag == NX_TRUE) && (part == 0))
+            {
+                return (0);
+            }
+
+            /* Multiply the part accumulated so far by the base and add this digit. */
+            part = (part * 10) + (ULONG)(tempchar - '0');
+
+            /* Check for a part greater than can be contained in 8 bits.  The check is
+               made on every digit, so the accumulator cannot overflow. */
+            if (part > 0xff)
+            {
+                return (0);
+            }
+
+            /* Is this the first digit of the part? */
+            if (digit_flag == NX_FALSE)
+            {
+
+                /* It is, so a new part has started.  Check for more parts than the four
+                   part a.b.c.d form allows. */
+                part_count++;
+
+                if (part_count > 4)
+                {
+                    return (0);
+                }
+
+                digit_flag = NX_TRUE;
+            }
+        }
+
+        /* Check if this character is the separator between two parts. */
+        else if (tempchar == '.')
+        {
+
+            /* It is.  A separator must be preceded by at least one digit. */
+            if (digit_flag == NX_FALSE)
+            {
+                return (0);
+            }
+
+            /* Prepend the completed part to the address and start the next part. */
+            value = (value << 8) | part;
+            part = 0;
+            digit_flag = NX_FALSE;
+        }
+        else
+        {
+
+            /* Anything else, including white space and a sign, is invalid. */
+            return (0);
+        }
+
+        /* Advance the IP address pointer to the next character. */
+        buffer_ptr++;
+
+        /* Get the next character. */
+        tempchar = *buffer_ptr;
+    }
+
+    /* The string must hold four parts and must not end with a separator. */
+    if ((part_count != 4) || (digit_flag == NX_FALSE))
+    {
+        return (0);
+    }
+
+    /* 'Add' the last extracted part to the total value. */
+    value = (value << 8) | part;
+
+    /* Check if a return pointer for the address data is supplied. */
+    if (addr)
+    {
+
+        /* Convert the IP address data to network byte order and return the data. */
+        addr -> s_addr = htonl(value);
+    }
+
+    return (1);
+}
+
 
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    inet_pton                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -13599,23 +14143,12 @@ NX_BSD_SOCKET *bsd_ptr;
 /*                                                                        */
 /*  CALLS                                                                 */
 /*                                                                        */
-/*    inet_aton                             Convert IPv4 address from     */
+/*    nx_bsd_inet_pton_ipv4                 Convert IPv4 address from     */
 /*                                          presentation to numeric       */
 /*                                                                        */
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_inet_pton(INT af, const CHAR *src, VOID *dst)
@@ -13642,7 +14175,7 @@ struct  nx_bsd_in_addr ipv4_addr;
     if(af == AF_INET)
     {
         /* Convert IPv4 address from presentation to numeric. */
-        if(nx_bsd_inet_aton(src, &ipv4_addr))
+        if (nx_bsd_inet_pton_ipv4(src, &ipv4_addr))
         {
             /* Copy the IPv4 address to the destination. */
             *((ULONG *)dst) = ipv4_addr.s_addr;
@@ -13751,7 +14284,7 @@ struct  nx_bsd_in_addr ipv4_addr;
                 }
 
                 /* Convert the ipv4 address from presentation to numeric. */
-                if(nx_bsd_inet_aton(ipv4_addr_start, &ipv4_addr))
+                if (nx_bsd_inet_pton_ipv4(ipv4_addr_start, &ipv4_addr))
                 {
 
                     /* Make sure the result is in network byte order. */
@@ -13844,7 +14377,7 @@ struct  nx_bsd_in_addr ipv4_addr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    inet_ntop                                           PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -13875,17 +14408,6 @@ struct  nx_bsd_in_addr ipv4_addr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 const CHAR *nx_bsd_inet_ntop(INT af, const VOID *src, CHAR *dst, nx_bsd_socklen_t size)
@@ -14064,7 +14586,7 @@ UINT   rt_size;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    inet_ntoa_internal                                  PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -14096,14 +14618,6 @@ UINT   rt_size;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX Duo BSD Layer Source Code                                      */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 
@@ -14182,7 +14696,7 @@ UINT index = 0;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    getaddrinfo                                         PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -14232,23 +14746,6 @@ UINT index = 0;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), improved */
-/*                                            buffer length verification, */
-/*                                            verified memcpy use cases,  */
-/*                                            fixed compiler errors,      */
-/*                                            resulting in version 6.1    */
-/*  07-29-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed compiler warnings,    */
-/*                                            resulting in version 6.1.12 */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_getaddrinfo(const CHAR *node, const CHAR *service, const struct nx_bsd_addrinfo *hints, struct nx_bsd_addrinfo **res)
@@ -14800,7 +15297,7 @@ static struct nx_bsd_addrinfo default_hints = {0, AF_UNSPEC, 0, 0, 0, NX_NULL, N
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    freeaddrinfo                                        PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -14824,17 +15321,6 @@ static struct nx_bsd_addrinfo default_hints = {0, AF_UNSPEC, 0, 0, 0, NX_NULL, N
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID nx_bsd_freeaddrinfo(struct nx_bsd_addrinfo *res)
@@ -14885,7 +15371,7 @@ CHAR *ai_canonname_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    bsd_string_to_number                                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -14910,14 +15396,6 @@ CHAR *ai_canonname_ptr = NX_NULL;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static INT bsd_string_to_number(const CHAR *string, UINT *number)
@@ -14946,7 +15424,7 @@ static INT bsd_string_to_number(const CHAR *string, UINT *number)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    getnameinfo                                         PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -14980,18 +15458,6 @@ static INT bsd_string_to_number(const CHAR *string, UINT *number)
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            used new API/structs naming,*/
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_getnameinfo(const struct nx_bsd_sockaddr *sa, nx_bsd_socklen_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags)
@@ -15186,7 +15652,7 @@ const CHAR  *rt_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_bsd_set_service_list                             PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -15212,14 +15678,6 @@ const CHAR  *rt_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID nx_bsd_set_service_list(struct NX_BSD_SERVICE_LIST *serv_list_ptr, ULONG serv_list_len)
 {
@@ -15233,7 +15691,7 @@ VOID nx_bsd_set_service_list(struct NX_BSD_SERVICE_LIST *serv_list_ptr, ULONG se
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_bsd_string_length                               PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -15258,14 +15716,6 @@ VOID nx_bsd_set_service_list(struct NX_BSD_SERVICE_LIST *serv_list_ptr, ULONG se
 /*                                                                        */
 /*    NetX Duo BSD Layer Source Code                                      */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static ULONG _nx_bsd_string_length(CHAR * string)
 {
@@ -15287,7 +15737,7 @@ int length = 0;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_bsd_fast_periodic_timer_entry                   PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -15314,14 +15764,6 @@ int length = 0;
 /*                                                                        */
 /*    None                                                                */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID  _nx_bsd_fast_periodic_timer_entry(ULONG id)
 {
@@ -15339,7 +15781,7 @@ static VOID  _nx_bsd_fast_periodic_timer_entry(ULONG id)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    poll                                                PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Chaoqiong Xiao, Microsoft Corporation                               */
@@ -15389,12 +15831,6 @@ static VOID  _nx_bsd_fast_periodic_timer_entry(ULONG id)
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2023     Chaoqiong Xiao           Initial Version 6.3.0         */
 /*                                                                        */
 /**************************************************************************/
 INT  nx_bsd_poll(struct nx_bsd_pollfd *fds, ULONG nfds, INT timeout)

@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the basic BSD TCP blocking operation.  */
 /* The BSD APIs involved in this test are:  socket(), connect(), send(), soc_close() */
 
@@ -699,7 +710,7 @@ int                ret;
 #endif
 
     tx_semaphore_get(&sema_0, 5 * NX_IP_PERIODIC_RATE);
-    /* Now open another socket and attempt to connect to the correct remote 
+    /* Now open another socket and attempt to connect to the correct remote
        host but an unexpected port so we expect an unsuccessful connections. */
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if(sockfd < 0)
@@ -718,7 +729,7 @@ int                ret;
     if(ret < 0)
         error_counter++;
     
-    /* Now open another socket and attempt to connect to the an incorrect 
+    /* Now open another socket and attempt to connect to the an incorrect
        remote host so we expect an unsuccessful connections. */
     sockfd = socket(AF_INET, SOCK_STREAM, 0);
     if(sockfd < 0)

@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -39,13 +40,21 @@ static VOID _nx_tcpserver_disconnect_process(NX_TCPSERVER *server_ptr);
 static VOID _nx_tcpserver_timeout_process(NX_TCPSERVER *server_ptr);
 static VOID _nx_tcpserver_thread_entry(ULONG tcpserver_address);
 
+/* On the win64 LLP64 simulator a ThreadX ULONG thread/timer input is 32-bit and
+   truncates a 64-bit control-block pointer.  Cache the high address bits of the
+   server control block so the timer expiration handler - which runs in the timer
+   thread and therefore cannot use tx_thread_identify() - can rebuild the full
+   pointer from the (correct) low 32 bits it receives.  On LP64/ILP32 platforms
+   the base is zero and the reconstruction is an identity, so this is harmless. */
+static ALIGN_TYPE _nx_tcpserver_control_block_base = 0;
+
 
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_session_allocate                       PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -73,15 +82,6 @@ static VOID _nx_tcpserver_thread_entry(ULONG tcpserver_address);
 /*    _nx_tcpserver_relisten                                              */
 /*    _nx_tcpserver_start                                                 */
 /*    _nx_tcpserver_connect_process                                       */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed packet leak issue,    */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_tcpserver_session_allocate(NX_TCPSERVER *server_ptr, NX_TCP_SESSION **session_pptr)
@@ -128,7 +128,7 @@ NX_TCP_SOCKET  *socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_relisten                               PORTABLE C     */
-/*                                                           6.1.9        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -156,17 +156,6 @@ NX_TCP_SOCKET  *socket_ptr;
 /*    _nx_tcpserver_connect_process                                       */
 /*   _nx_tcpserver_disconnect_process                                     */
 /*   _nx_tcpserver_timeout_process                                        */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            removed debug output,       */
-/*                                            resulting in version 6.1.9  */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_tcpserver_relisten(NX_TCPSERVER *server_ptr)
@@ -216,7 +205,7 @@ NX_TCP_SESSION *session_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    nx_tcpserver_create                                  PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -278,14 +267,6 @@ NX_TCP_SESSION *session_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_tcpserver_create(NX_IP *ip_ptr, NX_TCPSERVER *server_ptr, CHAR *name, 
                           ULONG type_of_service, ULONG fragment, UINT time_to_live, ULONG window_size,
@@ -313,8 +294,9 @@ UINT            status;
     server_ptr -> nx_tcpserver_accept_wait_option = accept_wait_option;
 
     /* Create the tcpserver thread. */
+    _nx_tcpserver_control_block_base = (ALIGN_TYPE)server_ptr & ~(ALIGN_TYPE)0xFFFFFFFFUL;
     status = tx_thread_create(&server_ptr -> nx_tcpserver_thread, "TCPSERVER Thread",
-                              _nx_tcpserver_thread_entry, (ULONG)server_ptr, stack_ptr,
+                              _nx_tcpserver_thread_entry, (ULONG)(ALIGN_TYPE)server_ptr, stack_ptr,
                               stack_size, thread_priority, thread_priority, 
                               TX_NO_TIME_SLICE, TX_DONT_START);
 
@@ -323,7 +305,7 @@ UINT            status;
 
     /* Create the timeout timer. */
     status += tx_timer_create(&server_ptr -> nx_tcpserver_timer, "TCPSERVER Timer",
-                              _nx_tcpserver_timeout, (ULONG)server_ptr,
+                              _nx_tcpserver_timeout, (ULONG)(ALIGN_TYPE)server_ptr,
                               (NX_IP_PERIODIC_RATE * NX_TCPSERVER_TIMEOUT_PERIOD),
                               (NX_IP_PERIODIC_RATE * NX_TCPSERVER_TIMEOUT_PERIOD), TX_NO_ACTIVATE);
 
@@ -428,18 +410,6 @@ UINT            status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  07-29-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            corrected the index of the  */
-/*                                            remote certificate list,    */
-/*                                            resulting in version 6.1.12 */
 /*                                                                        */
 /**************************************************************************/
 
@@ -588,12 +558,6 @@ UINT status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  04-25-2022     Yuxin Zhou               Initial Version 6.1.11        */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_tcpserver_tls_ecc_setup(NX_TCPSERVER *server_ptr,
                                  const USHORT *supported_groups, USHORT supported_group_count,
@@ -625,7 +589,7 @@ NX_SECURE_TLS_SESSION* tls_session;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_start                                  PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -657,14 +621,6 @@ NX_SECURE_TLS_SESSION* tls_session;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*   Application code                                                     */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_tcpserver_start(NX_TCPSERVER *server_ptr, UINT port, UINT listen_queue_size)
@@ -704,7 +660,7 @@ NX_TCP_SESSION *session_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_connect_present                        PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -732,14 +688,6 @@ NX_TCP_SESSION *session_ptr;
 /*                                                                        */
 /*   TCP stack                                                            */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_connect_present(NX_TCP_SOCKET *socket_ptr, UINT port)
 {
@@ -757,7 +705,7 @@ NX_TCPSERVER *server_ptr = socket_ptr -> nx_tcp_socket_reserved_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_data_present                           PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -784,14 +732,6 @@ NX_TCPSERVER *server_ptr = socket_ptr -> nx_tcp_socket_reserved_ptr;
 /*                                                                        */
 /*   TCP stack                                                            */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_data_present(NX_TCP_SOCKET *socket_ptr)
 {
@@ -806,7 +746,7 @@ NX_TCPSERVER *server_ptr = socket_ptr -> nx_tcp_socket_reserved_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_disconnect_present                     PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -833,14 +773,6 @@ NX_TCPSERVER *server_ptr = socket_ptr -> nx_tcp_socket_reserved_ptr;
 /*                                                                        */
 /*   TCP stack                                                            */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_disconnect_present(NX_TCP_SOCKET *socket_ptr)
 {
@@ -855,7 +787,7 @@ NX_TCPSERVER *server_ptr = socket_ptr -> nx_tcp_socket_reserved_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_timeout                                PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -881,18 +813,10 @@ NX_TCPSERVER *server_ptr = socket_ptr -> nx_tcp_socket_reserved_ptr;
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_timeout(ULONG tcpserver_address)
 {
-NX_TCPSERVER *server_ptr = (NX_TCPSERVER *)tcpserver_address;
+NX_TCPSERVER *server_ptr = (NX_TCPSERVER *)(_nx_tcpserver_control_block_base | (ALIGN_TYPE)tcpserver_address);
 
     /* Set the timeout event flag. */
     tx_event_flags_set(&server_ptr -> nx_tcpserver_event_flags, NX_TCPSERVER_TIMEOUT, TX_OR);
@@ -934,23 +858,6 @@ NX_TCPSERVER *server_ptr = (NX_TCPSERVER *)tcpserver_address;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_tcpserver_thread_entry                                          */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed packet leak issue,    */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed TLS connection        */
-/*                                            deadlock issue,             */
-/*                                            resulting in version 6.1.9  */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            corrected the wait option   */
-/*                                            of TLS connection,          */
-/*                                            resulting in version 6.1.11 */
 /*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_connect_process(NX_TCPSERVER *server_ptr)
@@ -1060,7 +967,7 @@ NX_TCP_SESSION *session_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_data_process                           PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1086,14 +993,6 @@ NX_TCP_SESSION *session_ptr = NX_NULL;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_tcpserver_thread_entry                                          */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_data_process(NX_TCPSERVER *server_ptr)
@@ -1132,7 +1031,7 @@ NX_TCP_SOCKET  *socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_disconnect_process                     PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1159,15 +1058,6 @@ NX_TCP_SOCKET  *socket_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_tcpserver_thread_entry                                          */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed packet leak issue,    */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_disconnect_process(NX_TCPSERVER *server_ptr)
@@ -1211,7 +1101,7 @@ NX_TCP_SOCKET  *socket_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_timeout_process                        PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1239,15 +1129,6 @@ NX_TCP_SOCKET  *socket_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_tcpserver_thread_entry                                          */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed packet leak issue,    */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_timeout_process(NX_TCPSERVER *server_ptr)
@@ -1303,7 +1184,7 @@ NX_TCP_SESSION *session_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_thread_entry                           PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1333,20 +1214,20 @@ NX_TCP_SESSION *session_ptr;
 /*                                                                        */
 /*    ThreadX                                                             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 static VOID _nx_tcpserver_thread_entry(ULONG tcpserver_address)
 {
 ULONG           events;
 UINT            status;
-NX_TCPSERVER   *server_ptr = (NX_TCPSERVER *)tcpserver_address;
+NX_TCPSERVER   *server_ptr;
+
+    /* The ThreadX thread entry input is a ULONG (32-bit on the win64 LLP64
+       simulator), which truncates a 64-bit control-block pointer.  Recover the
+       server control block from the currently executing thread instead, which
+       is width-independent and behaves identically on every platform. */
+    NX_PARAMETER_NOT_USED(tcpserver_address);
+    server_ptr = (NX_TCPSERVER *)((UCHAR *)tx_thread_identify() -
+                 (ALIGN_TYPE)&(((NX_TCPSERVER *)0) -> nx_tcpserver_thread));
 
 
     /* Loop to process events. */
@@ -1408,7 +1289,7 @@ NX_TCPSERVER   *server_ptr = (NX_TCPSERVER *)tcpserver_address;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_stop                                   PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1436,14 +1317,6 @@ NX_TCPSERVER   *server_ptr = (NX_TCPSERVER *)tcpserver_address;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*   Application code                                                     */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_tcpserver_stop(NX_TCPSERVER *server_ptr)
@@ -1479,7 +1352,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcpserver_delete                                 PORTABLE C     */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1512,14 +1385,6 @@ UINT status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*   Application code                                                     */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_tcpserver_delete(NX_TCPSERVER *server_ptr)

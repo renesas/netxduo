@@ -1,3 +1,15 @@
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* Test for aes ctr encrypting the plain text which is not multiples of 16. */
 
 #include <stdio.h>
@@ -540,7 +552,7 @@ NX_CRYPTO_METHOD test_method;
     test_crypto_method_aes.nx_crypto_algorithm = NX_CRYPTO_AUTHENTICATION_AES_XCBC_MAC_96;
     status = _nx_crypto_method_aes_operation(0, NX_CRYPTO_NULL,
                                              &test_crypto_method_aes,
-                                             key_cbc_128_1, sizeof(key_cbc_128_1), /* key */
+                                             key_cbc_128_1, sizeof(key_cbc_128_1) << 3, /* key (size in bits) */
                                              test_plain, sizeof(test_plain), /* input */
                                              iv_cbc_128_0,
                                              output, sizeof(output),

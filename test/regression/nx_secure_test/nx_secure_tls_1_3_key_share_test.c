@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This test TLS 1.3 server process empty KeyShare and two KeyShares.  */
 
 #include   "nx_api.h"
@@ -381,7 +392,7 @@ UINT i = 0;
     }
 }
 
-/* Rewrite the session start function. 
+/* Rewrite the session start function.
    For the first loop, client will send ClientHello with two KeyShares.
    For the second loop, client will send ClientHello with empty KeyShare. */
 static UINT test_count = 0;

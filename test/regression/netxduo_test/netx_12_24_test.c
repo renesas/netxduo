@@ -1,9 +1,20 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 12.24 TCP SHOULD send MSS option in every SYN segment
    when its receive MSS differs from the default 536.   */
 
 /* Procedure
    1. Client send a SYN to Server.
-   2. Use advanced_packet_process function to receive and deal with the SYN packet, 
+   2. Use advanced_packet_process function to receive and deal with the SYN packet,
       then change the MSS.
 */
 

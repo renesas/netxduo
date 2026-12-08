@@ -1,13 +1,13 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
 
 /**************************************************************************/
@@ -25,7 +25,7 @@
 /*  COMPONENT DEFINITION                                   RELEASE        */
 /*                                                                        */
 /*    nx_crypto_sha2.h                                    PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -37,14 +37,6 @@
 /*                                                                        */
 /*    It is assumed that nx_api.h and nx_port.h have already been         */
 /*    included.                                                           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 
@@ -78,18 +70,18 @@ extern   "C" {
 typedef struct NX_CRYPTO_SHA256_STRUCT
 {
 
-    ULONG nx_sha256_states[8];                                /* Contains each state (A,B,C,D,E,F,G,H).   */
-    ULONG nx_sha256_bit_count[2];                             /* Contains the 64-bit total bit            */
-                                                              /*   count, where index 0 holds the         */
-                                                              /*   least significant bit count and        */
-                                                              /*   index 1 contains the most              */
-                                                              /*   significant portion of the bit         */
-                                                              /*   count.                                 */
-    UCHAR nx_sha256_buffer[64];                               /* Working buffer for SHA256 algorithm      */
-                                                              /*   where partial buffers are              */
-                                                              /*   accumulated until a full block         */
-                                                              /*   can be processed.                      */
-    ULONG nx_sha256_word_array[64];                           /* Working 64 word array.                   */
+    ULONG nx_sha256_states[8];                          /* Contains each state (A,B,C,D,E,F,G,H).   */
+    ULONG nx_sha256_bit_count[2];                       /* Contains the 64-bit total bit            */
+                                                        /*   count, where index 0 holds the         */
+                                                        /*   least significant bit count and        */
+                                                        /*   index 1 contains the most              */
+                                                        /*   significant portion of the bit         */
+                                                        /*   count.                                 */
+    UCHAR nx_sha256_buffer[64];                         /* Working buffer for SHA256 algorithm      */
+                                                        /*   where partial buffers are              */
+                                                        /*   accumulated until a full block         */
+                                                        /*   can be processed.                      */
+    ULONG nx_sha256_word_array[64];                     /* Working 64 word array.                   */
 
     UCHAR nx_sha256_user_context[NX_SHA_USER_CONTEXT_BUFFER];
 } NX_CRYPTO_SHA256;

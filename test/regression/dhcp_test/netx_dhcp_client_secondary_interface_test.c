@@ -1,10 +1,21 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* Testing the multiple interface DHCP Client */
 
 /* This test checks that the DHCP Client can run on the secondary interface,
    only using the nx_dhcp_set_interface_index for backward compatibility.
- 
+
    Set MAX PHYSICAL INTERFACES to 2, NX_DHCP_CLIENT_MAX_INTERFACES to 1
-   and run the demo. 
+   and run the demo.
  */
 
 

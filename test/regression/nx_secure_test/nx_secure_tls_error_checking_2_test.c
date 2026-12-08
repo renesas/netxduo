@@ -1,3 +1,15 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+
 /* This test concentrates on TLS ECC ciphersuites negotiation.  */
 
 #include "nx_api.h"
@@ -26,7 +38,7 @@ extern const UINT ciphersuite_map_size;
 extern NX_SECURE_TLS_CRYPTO nx_crypto_tls_ciphers;
 
 extern volatile ULONG      _tx_thread_system_state;
-extern volatile TX_THREAD *_tx_thread_current_ptr;
+extern TX_THREAD          *_tx_thread_current_ptr;
 extern TX_THREAD           _tx_timer_thread;
 
 /* Define thread prototypes.  */
@@ -87,7 +99,7 @@ NX_SECURE_X509_EXTENSION extension;
 CHAR crypto_metadata[16000];
 UCHAR packet_buffer[NX_SECURE_TLS_MINIMUM_MESSAGE_BUFFER_SIZE];
 ULONG correct_thread_system_state;
-volatile TX_THREAD *correct_thread_current_ptr;
+TX_THREAD *correct_thread_current_ptr;
 NX_TCP_SOCKET tcp_socket;
 NX_SECURE_TLS_HELLO_EXTENSION extensions;
 NX_SECURE_X509_DNS_NAME dns_name;

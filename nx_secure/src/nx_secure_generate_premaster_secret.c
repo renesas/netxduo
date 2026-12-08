@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -24,12 +26,147 @@
 
 #include "nx_secure_tls.h"
 
+#ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    _nx_secure_tls_psk_identity_lookup                  PORTABLE C      */
+/*                                                           6.x          */
+/*  AUTHOR                                                                */
+/*                                                                        */
+/*    Eclipse ThreadX Contributors                                        */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    This function searches the PSK store for an entry matching a peer   */
+/*    PSK identity.                                                       */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    tls_credentials                       TLS credentials               */
+/*    psk_data                              Destination for PSK data      */
+/*    psk_length                            Destination for PSK length    */
+/*    psk_identity                          PSK identity data             */
+/*    identity_length                       PSK identity length           */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    status                                Completion status             */
+/*                                                                        */
+/*  CALLS                                                                 */
+/*                                                                        */
+/*    tx_mutex_get                          Get TLS protection            */
+/*    tx_mutex_put                          Release TLS protection        */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*                                                                        */
+/*    _nx_secure_generate_premaster_secret  Generate pre-master secret    */
+/*                                                                        */
+/**************************************************************************/
+static UINT _nx_secure_tls_psk_identity_lookup(NX_SECURE_TLS_CREDENTIALS *tls_credentials, UCHAR **psk_data, UINT *psk_length,
+                                               UCHAR *psk_identity, UINT identity_length)
+{
+UINT psk_list_size;
+UINT i;
+
+    /* Get the protection. */
+    tx_mutex_get(&_nx_secure_tls_protection, TX_WAIT_FOREVER);
+
+    psk_list_size = tls_credentials -> nx_secure_tls_psk_count;
+
+    /* Loop through all PSKs, looking for a matching identity string. */
+    for (i = 0; i < psk_list_size; ++i)
+    {
+        if (identity_length == tls_credentials -> nx_secure_tls_psk_store[i].nx_secure_tls_psk_id_size)
+        {
+            if (NX_SECURE_MEMCMP(tls_credentials -> nx_secure_tls_psk_store[i].nx_secure_tls_psk_id,
+                                 psk_identity, identity_length) == 0)
+            {
+                *psk_data = tls_credentials -> nx_secure_tls_psk_store[i].nx_secure_tls_psk_data;
+                *psk_length = tls_credentials -> nx_secure_tls_psk_store[i].nx_secure_tls_psk_data_size;
+
+                /* Release the protection. */
+                tx_mutex_put(&_nx_secure_tls_protection);
+
+                return(NX_SUCCESS);
+            }
+        }
+    }
+
+    /* Release the protection. */
+    tx_mutex_put(&_nx_secure_tls_protection);
+
+    return(NX_SECURE_TLS_NO_MATCHING_PSK);
+}
+
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    _nx_secure_tls_client_psk_save                      PORTABLE C      */
+/*                                                           6.x          */
+/*  AUTHOR                                                                */
+/*                                                                        */
+/*    Eclipse ThreadX Contributors                                        */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    This function saves the PSK store entry selected by the server      */
+/*    identity hint so the client sends the matching identity in          */
+/*    ClientKeyExchange.                                                  */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    tls_credentials                       TLS credentials               */
+/*    psk_store_index                       Selected PSK store index      */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    status                                Completion status             */
+/*                                                                        */
+/*  CALLS                                                                 */
+/*                                                                        */
+/*    tx_mutex_get                          Get TLS protection            */
+/*    tx_mutex_put                          Release TLS protection        */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*                                                                        */
+/*    _nx_secure_generate_premaster_secret  Generate pre-master secret    */
+/*                                                                        */
+/**************************************************************************/
+static UINT _nx_secure_tls_client_psk_save(NX_SECURE_TLS_CREDENTIALS *tls_credentials, UINT psk_store_index)
+{
+UINT status;
+
+    /* Get the protection. */
+    tx_mutex_get(&_nx_secure_tls_protection, TX_WAIT_FOREVER);
+
+    if (psk_store_index < tls_credentials -> nx_secure_tls_psk_count)
+    {
+        NX_SECURE_MEMCPY(&tls_credentials -> nx_secure_tls_client_psk,
+                         &tls_credentials -> nx_secure_tls_psk_store[psk_store_index],
+                         sizeof(NX_SECURE_TLS_PSK_STORE)); /* Use case of memcpy is verified. */
+        status = NX_SUCCESS;
+    }
+    else
+    {
+        status = NX_SECURE_TLS_NO_MATCHING_PSK;
+    }
+
+    /* Release the protection. */
+    tx_mutex_put(&_nx_secure_tls_protection);
+
+    return(status);
+}
+#endif
+
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_generate_premaster_secret                PORTABLE C      */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yanwu Cai, Microsoft Corporation                                    */
@@ -68,16 +205,6 @@
 /*    _nx_secure_tls_generate_premaster_secret                            */
 /*                                          Generate pre-master secret    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Yanwu Cai                Initial Version 6.2.0         */
-/*  03-08-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            fixed compiler errors when  */
-/*                                            x509 is disabled,           */
-/*                                            resulting in version 6.2.1  */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_generate_premaster_secret(const NX_SECURE_TLS_CIPHERSUITE_INFO *ciphersuite, USHORT protocol_version, NX_SECURE_TLS_KEY_MATERIAL *tls_key_material,
                                           NX_SECURE_TLS_CREDENTIALS *tls_credentials, UINT session_type, USHORT *received_remote_credentials,
@@ -90,6 +217,7 @@ UINT                       status = NX_SECURE_TLS_SUCCESS;
 UCHAR                     *psk_data;
 UINT                       psk_length;
 UINT                       index;
+UINT                       psk_store_index;
 #endif
 #if defined(NX_SECURE_ENABLE_ECC_CIPHERSUITE) && !defined(NX_SECURE_DISABLE_X509)
 NX_SECURE_X509_CERT       *server_certificate;
@@ -98,6 +226,10 @@ const NX_CRYPTO_METHOD    *ecdh_method;
 NX_SECURE_EC_PUBLIC_KEY   *ec_pubkey;
 VOID                      *handler = NX_NULL;
 NX_CRYPTO_EXTENDED_OUTPUT  extended_output;
+#ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES
+UCHAR					   pre_master_secret_cpy[NX_SECURE_TLS_PREMASTER_SIZE];
+UINT					   pre_master_secret_size;
+#endif
 #endif /* NX_SECURE_ENABLE_ECC_CIPHERSUITE && !NX_SECURE_DISABLE_X509 */
 
 #if !defined(NX_SECURE_ENABLE_ECC_CIPHERSUITE) || defined(NX_SECURE_DISABLE_X509)
@@ -120,7 +252,74 @@ NX_CRYPTO_EXTENDED_OUTPUT  extended_output;
 #if defined(NX_SECURE_ENABLE_ECC_CIPHERSUITE) && !defined(NX_SECURE_DISABLE_X509)
     if (ciphersuite -> nx_secure_tls_public_cipher -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_ECDHE)
     {
+    #ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES    
+    	if(ciphersuite->nx_secure_tls_public_auth->nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_PSK)
+    	{
+    		/* From RFC 5489:
+				The premaster secret is formed as follows.  First, perform the ECDH
+			    computation as described in Section 5.10 of [RFC4492].  Let Z be the
+			    octet string produced by this computation.  Next, concatenate a
+			    uint16 containing the length of Z (in octets), Z itself, a uint16
+			    containing the length of the PSK (in octets), and the PSK itself.
+    		*/
 
+            if (session_type == NX_SECURE_TLS_SESSION_TYPE_SERVER)
+            {
+                /* Server searches for the PSK based on the identity requested by the client. */
+                status = _nx_secure_tls_psk_identity_lookup(tls_credentials, &psk_data, &psk_length,
+                                                            tls_credentials -> nx_secure_tls_remote_psk_id,
+                                                            tls_credentials -> nx_secure_tls_remote_psk_id_size);
+            }
+            else
+            {
+                /* Client has to search for the PSK based on the identity hint. */
+                status = _nx_secure_tls_psk_find(tls_credentials, &psk_data, &psk_length,
+                                                 tls_credentials -> nx_secure_tls_remote_psk_id,
+                                                 tls_credentials -> nx_secure_tls_remote_psk_id_size, &psk_store_index);
+                if (status == NX_SUCCESS)
+                {
+                    status = _nx_secure_tls_client_psk_save(tls_credentials, psk_store_index);
+                }
+            }
+
+    		if (status != NX_SUCCESS)
+    		{
+    			return(status);
+    		}
+
+    		pre_master_secret_size = tls_key_material->nx_secure_tls_pre_master_secret_size;
+
+    		if ((2 + pre_master_secret_size + 2 + psk_length) > sizeof(tls_key_material -> nx_secure_tls_pre_master_secret))
+    		{
+
+    			/* No more PSK space. */
+    			return(NX_SECURE_TLS_NO_MORE_PSK_SPACE);
+    		}
+
+    		index = 0;
+
+    		NX_SECURE_MEMCPY(pre_master_secret_cpy, tls_key_material->nx_secure_tls_pre_master_secret, pre_master_secret_size);
+
+    		tls_key_material->nx_secure_tls_pre_master_secret[index++] = (pre_master_secret_size >> 8) & 0xFF;
+    		tls_key_material->nx_secure_tls_pre_master_secret[index++] = pre_master_secret_size & 0xFF;
+    		NX_SECURE_MEMCPY(tls_key_material->nx_secure_tls_pre_master_secret + index, pre_master_secret_cpy, pre_master_secret_size);
+
+    		index += pre_master_secret_size;
+
+    		tls_key_material->nx_secure_tls_pre_master_secret[index++] = (psk_length >> 8) & 0xFF;
+    		tls_key_material->nx_secure_tls_pre_master_secret[index++] = psk_length & 0xFF;
+    		NX_SECURE_MEMCPY(tls_key_material->nx_secure_tls_pre_master_secret + index, psk_data, psk_length);
+
+    		tls_key_material->nx_secure_tls_pre_master_secret_size += (4 + psk_length);
+
+    		*received_remote_credentials = NX_TRUE;
+
+    		/* Clear out the Pre-Master Secret (we don't need it anymore and keeping it in memory is dangerous). */
+#ifdef NX_SECURE_KEY_CLEAR
+    		NX_SECURE_MEMSET(pre_master_secret_cpy, 0x0, sizeof(pre_master_secret_cpy));
+#endif /* NX_SECURE_KEY_CLEAR  */
+    	}
+    #endif
         return(NX_SECURE_TLS_SUCCESS);
     }
     else if (ciphersuite -> nx_secure_tls_public_cipher -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_ECDH)
@@ -234,16 +433,28 @@ NX_CRYPTO_EXTENDED_OUTPUT  extended_output;
         /* Now, using the identity as a key, find the PSK in our PSK store. */
         if (session_type == NX_SECURE_TLS_SESSION_TYPE_SERVER)
         {
-            /* Server just uses its PSK. */
-            psk_data = tls_credentials -> nx_secure_tls_psk_store[0].nx_secure_tls_psk_data;
-            psk_length = tls_credentials -> nx_secure_tls_psk_store[0].nx_secure_tls_psk_data_size;
+            /* Server searches for the PSK based on the identity requested by the client. */
+            status = _nx_secure_tls_psk_identity_lookup(tls_credentials, &psk_data, &psk_length,
+                                                        tls_credentials -> nx_secure_tls_remote_psk_id,
+                                                        tls_credentials -> nx_secure_tls_remote_psk_id_size);
+
+            if (status != NX_SUCCESS)
+            {
+                return(status);
+            }
         }
         else
         {
             /*  Client has to search for the PSK based on the identity hint. */
             status = _nx_secure_tls_psk_find(tls_credentials, &psk_data, &psk_length, tls_credentials -> nx_secure_tls_remote_psk_id,
-                                             tls_credentials -> nx_secure_tls_remote_psk_id_size, NX_NULL);
+                                             tls_credentials -> nx_secure_tls_remote_psk_id_size, &psk_store_index);
 
+            if (status != NX_SUCCESS)
+            {
+                return(status);
+            }
+
+            status = _nx_secure_tls_client_psk_save(tls_credentials, psk_store_index);
             if (status != NX_SUCCESS)
             {
                 return(status);
@@ -323,4 +534,3 @@ NX_CRYPTO_EXTENDED_OUTPUT  extended_output;
 
     return(status);
 }
-

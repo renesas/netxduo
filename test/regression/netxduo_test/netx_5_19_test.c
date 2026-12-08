@@ -1,9 +1,20 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 5.19 If SEND call arrives on state FINWAIT-1, TCP MUST return error: connection closing. */
 
 /* Procedure
    1. Connection.
    2. Client calls disconnect and sends a FIN packet..
-   3. Client interrupts the FIN packet and calls send command.  
+   3. Client interrupts the FIN packet and calls send command.
    4. Check the state of client is FIN_WAIT_1 and the status is NX_NOT_CONNECTED.  */
 
 #include   "tx_api.h"

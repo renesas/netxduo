@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include   "nx_api.h"
 
 extern void    test_control_return(UINT status);
@@ -81,7 +92,7 @@ static unsigned char bad_packet2[] = {
 0x00                                            /* . */
 };
 
-/* Bad packet 3: pointer points to another pointer that 
+/* Bad packet 3: pointer points to another pointer that
      points back to the first pointer. */
 static unsigned char bad_packet3[] = {
 0x01, 0x00, 0x5e, 0x00, 0x00, 0xfb, 0x00, 0x1e, /* ..^..... */

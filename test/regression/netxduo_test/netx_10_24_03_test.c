@@ -1,13 +1,24 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 10.24 TCP, in CLOSE-WAIT, CLOSING or LAST-ACK state, MUST not change state after receiving a FIN.  */
 /*This is 10.24_03 in LAST-ACK state*/
 
 /*  Procedure
-    1.Connection successfully  
+    1.Connection successfully
     2.Disconnect the Server socket.
     3.Drop the packet sent form the Client to the Sever.
     4.Disconnect the Client socket.
     5.Drop the packet sent form the Client to the Sever.
-    6.The Server will retransmit the FIN packet. 
+    6.The Server will retransmit the FIN packet.
     7.Check whether the state of the client socket has been changed. */
 
 

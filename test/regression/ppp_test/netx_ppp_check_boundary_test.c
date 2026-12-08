@@ -1,4 +1,15 @@
-/* This test should be done with the PACKET CHAIN option enabled.  It tests that the PPP instance can 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* This test should be done with the PACKET CHAIN option enabled.  It tests that the PPP instance can
    handle receiving chained packets, including when the data, CRC checksum and PPP frame closing sequence
    occur on or around the packet buffer boundary.  It should run to completion.
  */
@@ -379,7 +390,7 @@ static void invalid_packet_handler(NX_PACKET *packet_ptr)
     /* Print out the non-PPP byte. In Windows, the string "CLIENT" will
        be sent before Windows PPP starts. Once CLIENT is received, we need
        to send "CLIENTSERVER" to establish communication. It's also possible
-       to receive modem commands here that might need some response to 
+       to receive modem commands here that might need some response to
        continue.  */
     nx_packet_release(packet_ptr);
 }

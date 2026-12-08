@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -31,7 +33,7 @@ static VOID _nx_secure_tls_packet_trim(NX_PACKET *packet_ptr);
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_process_record                       PORTABLE C      */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -74,37 +76,6 @@ static VOID _nx_secure_tls_packet_trim(NX_PACKET *packet_ptr);
 /*                                                                        */
 /*    _nx_secure_tls_session_receive_records                              */
 /*                                          Receive TLS records           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            supported chained packet,   */
-/*                                            fixed compiler warnings,    */
-/*                                            resulting in version 6.1    */
-/* 02-02-2021      Timothy Stapko           Modified comment(s), added    */
-/*                                            support for fragmented TLS  */
-/*                                            Handshake messages,         */
-/*                                            resulting in version 6.1.4  */
-/* 08-02-2021      Timothy Stapko           Modified comment(s), checked  */
-/*                                            TLS state before processing,*/
-/*                                            resulting in version 6.1.8  */
-/* 10-15-2021      Timothy Stapko           Modified comment(s), fixed    */
-/*                                            TLS 1.3 compile issue,      */
-/*                                            resulting in version 6.1.9  */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s),          */
-/*                                            removed unnecessary code,   */
-/*                                            resulting in version 6.1.11 */
-/*  07-29-2022     Yuxin Zhou               Modified comment(s),          */
-/*                                            checked seq number overflow,*/
-/*                                            improved buffer length      */
-/*                                            verification,               */
-/*                                            resulting in version 6.1.12 */
-/*  03-08-2023     Tiejun Zhou              Modified comment(s), and      */
-/*                                            corrected data cleanup,     */
-/*                                            resulting in version 6.2.1  */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_tls_process_record(NX_SECURE_TLS_SESSION *tls_session, NX_PACKET *packet_ptr,
@@ -307,22 +278,9 @@ NX_PACKET *decrypted_packet;
                 if (status == NX_SECURE_TLS_SUCCESS)
                 {
 
-                    /* In TLS 1.3, encrypted records have a single byte at the
-                    record that contains the message type (e.g. application data,
-                    ect.), which is now the ACTUAL message type. */
-                    status = nx_packet_data_extract_offset(decrypted_packet,
-                                                           decrypted_packet -> nx_packet_length - 1,
-                                                           &message_type, 1, &bytes_copied);
-                    if (status || (bytes_copied != 1))
-                    {
-                        error_status = NX_SECURE_TLS_INVALID_PACKET;
-                    }
-
-                    /* Remove the content type byte from the data length to process. */
-                    message_length = message_length - 1;
-
-                    /* Adjust packet length. */
-                    decrypted_packet -> nx_packet_length = message_length;
+                    error_status = _nx_secure_tls_1_3_strip_padding(decrypted_packet,
+                                                                    &message_type,
+                                                                    &message_length);
 
                     /* Increment the sequence number. This is done in the MAC verify
                     step for 1.2 and earlier, but AEAD includes the MAC so we don't
@@ -577,7 +535,18 @@ NX_PACKET *decrypted_packet;
             if (message_length == 0)
             {
                 record_offset = record_offset_next;
-                status = NX_CONTINUE;
+
+                /* Wait for another TCP packet when this record ends at the packet boundary. */
+                if (record_offset == packet_ptr -> nx_packet_length)
+                {
+                    tls_session -> nx_secure_tls_record_offset = record_offset;
+                    tls_session -> nx_secure_tls_bytes_processed = *bytes_processed;
+                    return(NX_CONTINUE);
+                }
+                else
+                {
+                    status = NX_CONTINUE;
+                }
             }
             else
             {
@@ -607,7 +576,7 @@ NX_PACKET *decrypted_packet;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_packet_trim                          PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -631,12 +600,6 @@ NX_PACKET *decrypted_packet;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_tls_process_record         Process TLS records           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  09-30-2020     Timothy Stapko           Initial Version 6.1           */
 /*                                                                        */
 /**************************************************************************/
 static VOID _nx_secure_tls_packet_trim(NX_PACKET *packet_ptr)
@@ -683,3 +646,78 @@ NX_PACKET *current_ptr;
         message_length -= (ULONG)(current_ptr -> nx_packet_append_ptr - current_ptr -> nx_packet_prepend_ptr);
     }
 }
+
+
+#if (NX_SECURE_TLS_TLS_1_3_ENABLED)
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    _nx_secure_tls_1_3_strip_padding                    PORTABLE C      */
+/*                                                                        */
+/*  AUTHOR                                                                */
+/*                                                                        */
+/*    Edouard MALOT                                                       */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*    Recover the inner content type from a decrypted TLS 1.3 record and  */
+/*    strip the trailing zero-byte padding. Per RFC 8446 §5.4, the inner  */
+/*    content type is the last non-zero byte of the plaintext; all bytes  */
+/*    after it are padding. The scan visits every plaintext byte, so its  */
+/*    cost is independent of how much padding the peer added.             */
+/*                                                                        */
+/*  INPUT                                                                 */
+/*                                                                        */
+/*    decrypted_packet                      Decrypted record (possibly    */
+/*                                            spanning chained fragments) */
+/*    message_type_ptr                      Set to the inner content type */
+/*    message_length_ptr                    Set to the length excluding   */
+/*                                            the type byte and padding   */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    NX_SECURE_TLS_SUCCESS                 Inner type recovered          */
+/*    NX_SECURE_TLS_UNEXPECTED_MESSAGE      Plaintext had no non-zero     */
+/*                                            byte (§5.4 violation)       */
+/*                                                                        */
+/**************************************************************************/
+UINT _nx_secure_tls_1_3_strip_padding(NX_PACKET *decrypted_packet,
+                                      USHORT *message_type_ptr,
+                                      UINT *message_length_ptr)
+{
+NX_PACKET *scan_fragment;
+UCHAR     *scan_ptr;
+ULONG      running_offset      = 0;
+ULONG      last_nonzero_offset = 0;
+UCHAR      last_nonzero_byte   = 0;
+
+    for (scan_fragment = decrypted_packet; scan_fragment != NX_NULL; scan_fragment = scan_fragment -> nx_packet_next)
+    {
+        for (scan_ptr = scan_fragment -> nx_packet_prepend_ptr;
+             scan_ptr < scan_fragment -> nx_packet_append_ptr;
+             scan_ptr++)
+        {
+            if (*scan_ptr != 0)
+            {
+                last_nonzero_byte   = *scan_ptr;
+                last_nonzero_offset = running_offset;
+            }
+            running_offset++;
+        }
+    }
+
+    if (last_nonzero_byte == 0)
+    {
+        *message_type_ptr   = 0;
+        *message_length_ptr = 0;
+        decrypted_packet -> nx_packet_length = 0;
+        return(NX_SECURE_TLS_UNEXPECTED_MESSAGE);
+    }
+
+    *message_type_ptr   = (USHORT)last_nonzero_byte;
+    *message_length_ptr = last_nonzero_offset;
+    decrypted_packet -> nx_packet_length = last_nonzero_offset;
+    return(NX_SECURE_TLS_SUCCESS);
+}
+#endif /* NX_SECURE_TLS_TLS_1_3_ENABLED */

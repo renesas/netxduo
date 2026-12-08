@@ -1,13 +1,13 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
 
 /**************************************************************************/
@@ -26,7 +26,7 @@
 /*  APPLICATION INTERFACE DEFINITION                       RELEASE        */
 /*                                                                        */
 /*    nxd_mqtt_client.h                                   PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -36,32 +36,6 @@
 /*    This file defines the NetX MQTT Client component, including all     */
 /*    data types and external references.  It is assumed that nx_api.h    */
 /*    and nx_port.h have already been included.                           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            added ack receive notify,   */
-/*                                            resulting in version 6.1    */
-/*  11-09-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            added packet id parameter,  */
-/*                                            resulting in version 6.1.2  */
-/*  08-02-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            supported maximum transmit  */
-/*                                            queue depth,                */
-/*                                            resulting in version 6.1.8  */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s), included */
-/*                                            necessary header file,      */
-/*                                            resulting in version 6.1.9  */
-/*  10-31-2022     Bo Chen                  Modified comment(s), supported*/
-/*                                            mqtt over websocket,        */
-/*                                            resulting in version 6.2.0  */
-/*  10-31-2023     Haiqing Zhao             Modified comment(s), added    */
-/*                                            the function prototype for  */
-/*                                            packet allocation,          */
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 
@@ -392,6 +366,8 @@ typedef struct NXD_MQTT_CLIENT_STRUCT
     UINT                           nxd_mqtt_client_websocket_host_length;
     UCHAR                         *nxd_mqtt_client_websocket_uri_path;
     UINT                           nxd_mqtt_client_websocket_uri_path_length;
+    UCHAR                         *nxd_mqtt_client_websocket_bearer; 
+    UINT                           nxd_mqtt_client_websocket_bearer_length;
 #endif /* NXD_MQTT_OVER_WEBSOCKET */
 } NXD_MQTT_CLIENT;
 
@@ -575,4 +551,3 @@ UINT _nxd_mqtt_client_cloud_create(NXD_MQTT_CLIENT *client_ptr, CHAR *client_nam
 
 
 #endif /* NXD_MQTT_CLIENT_H  */
-

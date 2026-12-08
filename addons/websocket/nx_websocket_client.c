@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -41,22 +42,23 @@
 
 NX_CALLER_CHECKING_EXTERNS
 
-#define NX_WEBSOCKET_CRLF                           "\r\n"
-#define NX_WEBSOCKET_CRLF_SIZE                      2
+#define NX_WEBSOCKET_CRLF                                   "\r\n"
+#define NX_WEBSOCKET_CRLF_SIZE                              2
 
-#define NX_WEBSOCKET_HEADER_MINIMUM_LENGTH          2
+#define NX_WEBSOCKET_HEADER_MINIMUM_LENGTH                  2
+#define NX_WEBSOCKET_CONTROL_FRAME_PAYLOAD_MAXIMUM_LENGTH   125 /* RFC 6455 Section 5.5 */
 
-#define NX_WEBSOCKET_ACCEPT_PREDEFINED_GUID         "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
-#define NX_WEBSOCKET_ACCEPT_PREDEFINED_GUID_SIZE    (sizeof(NX_WEBSOCKET_ACCEPT_PREDEFINED_GUID) - 1)
-#define NX_WEBSOCKET_ACCEPT_DIGEST_SIZE             20 /* The length of SHA-1 hash is 20 bytes */
-#define NX_WEBSOCKET_ACCEPT_KEY_SIZE                28 /* The base64 encode key for 20 bytes digest requires (27 bytes name size + 1 byte pad) = 28 bytes */
+#define NX_WEBSOCKET_ACCEPT_PREDEFINED_GUID                 "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+#define NX_WEBSOCKET_ACCEPT_PREDEFINED_GUID_SIZE            (sizeof(NX_WEBSOCKET_ACCEPT_PREDEFINED_GUID) - 1)
+#define NX_WEBSOCKET_ACCEPT_DIGEST_SIZE                     20 /* The length of SHA-1 hash is 20 bytes */
+#define NX_WEBSOCKET_ACCEPT_KEY_SIZE                        28 /* The base64 encode key for 20 bytes digest requires (27 bytes name size + 1 byte pad) = 28 bytes */
 
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_create                        PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -85,12 +87,6 @@ NX_CALLER_CHECKING_EXTERNS
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_create(NX_WEBSOCKET_CLIENT *client_ptr, UCHAR *client_name, NX_IP *ip_ptr, NX_PACKET_POOL *pool_ptr)
 {
@@ -117,7 +113,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_create                         PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -144,12 +140,6 @@ UINT        status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_create(NX_WEBSOCKET_CLIENT *client_ptr, UCHAR *client_name, NX_IP *ip_ptr, NX_PACKET_POOL *pool_ptr)
@@ -191,7 +181,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_delete                        PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -218,12 +208,6 @@ UINT status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_delete(NX_WEBSOCKET_CLIENT *client_ptr)
 {
@@ -248,7 +232,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_delete                         PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -272,12 +256,6 @@ UINT        status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_delete(NX_WEBSOCKET_CLIENT *client_ptr)
@@ -308,7 +286,7 @@ UINT  _nx_websocket_client_delete(NX_WEBSOCKET_CLIENT *client_ptr)
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_connect                       PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -327,6 +305,8 @@ UINT  _nx_websocket_client_delete(NX_WEBSOCKET_CLIENT *client_ptr)
 /*    uri_path_length                       Length of uri path            */
 /*    protocol                              Pointer to protocol           */ 
 /*    protocol_length                       Length of protocol            */
+/*    bearer                                Pointer to bearer             */ 
+/*    bearer_length                         Length of bearer              */
 /*    wait_option                           Wait option                   */ 
 /*                                                                        */
 /*  OUTPUT                                                                */
@@ -341,17 +321,12 @@ UINT  _nx_websocket_client_delete(NX_WEBSOCKET_CLIENT *client_ptr)
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_connect(NX_WEBSOCKET_CLIENT *client_ptr, NX_TCP_SOCKET *socket_ptr,
                                     UCHAR *host, UINT host_length,
                                     UCHAR *uri_path, UINT uri_path_length,
-                                    UCHAR *protocol, UINT protocol_length,UINT wait_option)
+                                    UCHAR *protocol, UINT protocol_length,
+                                    UCHAR *bearer, UINT bearer_length, UINT wait_option)
 {
 
 UINT        status;
@@ -361,14 +336,13 @@ UINT        status;
     if ((client_ptr == NX_NULL) || (client_ptr -> nx_websocket_client_id != NX_WEBSOCKET_CLIENT_ID) || 
         (socket_ptr == NX_NULL) || (socket_ptr -> nx_tcp_socket_id != NX_TCP_ID) ||
         (host == NX_NULL) || (host_length == 0) || 
-        (uri_path == NX_NULL) || (uri_path_length == 0) ||
-        (protocol == NX_NULL) || (protocol_length == 0))
+        (uri_path == NX_NULL) || (uri_path_length == 0))
     {
         return(NX_PTR_ERROR);
     }
 
     /* Call actual connect function.  */
-    status = _nx_websocket_client_connect(client_ptr, socket_ptr, host, host_length, uri_path, uri_path_length, protocol, protocol_length, wait_option);
+    status = _nx_websocket_client_connect(client_ptr, socket_ptr, host, host_length, uri_path, uri_path_length, protocol, protocol_length, bearer, bearer_length, wait_option);
 
     /* Return completion status.  */
     return(status);
@@ -379,7 +353,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_connect                        PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -400,6 +374,8 @@ UINT        status;
 /*    uri_path_length                       Length of uri path            */
 /*    protocol                              Pointer to protocol           */ 
 /*    protocol_length                       Length of protocol            */
+/*    bearer                                Pointer to bearer             */ 
+/*    bearer_length                         Length of bearer              */
 /*    wait_option                           Wait option                   */
 /*                                                                        */
 /*  OUTPUT                                                                */
@@ -414,17 +390,12 @@ UINT        status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_connect(NX_WEBSOCKET_CLIENT *client_ptr, NX_TCP_SOCKET *socket_ptr,
                                    UCHAR *host, UINT host_length,
                                    UCHAR *resource, UINT resource_length,
-                                   UCHAR *protocol, UINT protocol_length,UINT wait_option)
+                                   UCHAR *protocol, UINT protocol_length,
+                                   UCHAR *bearer, UINT bearer_length, UINT wait_option)
 {
 
 UINT status;
@@ -463,7 +434,7 @@ UINT status;
     client_ptr -> nx_websocket_client_use_tls = NX_FALSE;
 #endif /* NX_SECURE_ENABLE */
 
-    status = _nx_websocket_client_connect_internal(client_ptr, host, host_length, resource, resource_length, protocol, protocol_length, wait_option);
+    status = _nx_websocket_client_connect_internal(client_ptr, host, host_length, resource, resource_length, protocol, protocol_length, bearer, bearer_length,  wait_option);
 
     /* Release the mutex and return */
     tx_mutex_put(&(client_ptr -> nx_websocket_client_mutex));
@@ -475,7 +446,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_connect_internal               PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -494,6 +465,8 @@ UINT status;
 /*    uri_path_length                       Length of uri path            */
 /*    protocol                              Pointer to protocol           */ 
 /*    protocol_length                       Length of protocol            */
+/*    bearer                                Pointer to bearer             */ 
+/*    bearer_length                         Length of bearer              */
 /*    wait_option                           Wait option                   */
 /*                                                                        */
 /*  OUTPUT                                                                */
@@ -519,17 +492,12 @@ UINT status;
 /*    _nx_websocket_client_secure_connect   Make secure websocket         */
 /*                                            connection                  */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_connect_internal(NX_WEBSOCKET_CLIENT *client_ptr,
                                             UCHAR *host, UINT host_length,
                                             UCHAR *uri_path, UINT uri_path_length,
-                                            UCHAR *protocol, UINT protocol_length,UINT wait_option)
+                                            UCHAR *protocol, UINT protocol_length,
+                                            UCHAR *bearer, UINT bearer_length, UINT wait_option)
 {
 
 UINT i;
@@ -559,7 +527,7 @@ NX_PACKET *packet_ptr;
     if (client_ptr -> nx_websocket_client_use_tls)
     {
 
-        /* Use TLS packet allocate.  The TLS packet allocate is able to count for 
+        /* Use TLS packet allocate.  The TLS packet allocate is able to count for
            TLS-related header space including crypto initial vector area. */
         status = nx_secure_tls_packet_allocate(client_ptr -> nx_websocket_client_tls_session_ptr,
                                                client_ptr -> nx_websocket_client_packet_pool_ptr,
@@ -630,14 +598,25 @@ NX_PACKET *packet_ptr;
     status += nx_packet_data_append(packet_ptr, client_ptr -> nx_websocket_client_key, client_ptr -> nx_websocket_client_key_size, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
     status += nx_packet_data_append(packet_ptr, NX_WEBSOCKET_CRLF, NX_WEBSOCKET_CRLF_SIZE, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
 
-    /* Place the connection in the header.  */
-    status += nx_packet_data_append(packet_ptr, "Sec-WebSocket-Protocol: ", sizeof("Sec-WebSocket-Protocol: ") - 1, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
-    status += nx_packet_data_append(packet_ptr, protocol, protocol_length, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
-    status += nx_packet_data_append(packet_ptr, NX_WEBSOCKET_CRLF, NX_WEBSOCKET_CRLF_SIZE, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+    /* Place the Sec-WebSocket-Protocol in the header.  */
+    if ((protocol != NX_NULL) && (protocol_length != 0))
+    {
+        status += nx_packet_data_append(packet_ptr, "Sec-WebSocket-Protocol: ", sizeof("Sec-WebSocket-Protocol: ") - 1, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+        status += nx_packet_data_append(packet_ptr, protocol, protocol_length, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+        status += nx_packet_data_append(packet_ptr, NX_WEBSOCKET_CRLF, NX_WEBSOCKET_CRLF_SIZE, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+    }
 
-    /* Place the connection in the header.  */
+    /* Place the Sec-WebSocket-Version in the header.  */
     status += nx_packet_data_append(packet_ptr, "Sec-WebSocket-Version: 13", sizeof("Sec-WebSocket-Version: 13") - 1, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
     status += nx_packet_data_append(packet_ptr, NX_WEBSOCKET_CRLF, NX_WEBSOCKET_CRLF_SIZE, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+
+    /* Place the Bearer in the header.  */
+    if ((bearer != NX_NULL) && (bearer_length != 0))
+    {
+        status += nx_packet_data_append(packet_ptr, "Authorization: Bearer ", sizeof("Authorization: Bearer ") - 1, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+        status += nx_packet_data_append(packet_ptr, bearer, bearer_length, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+        status += nx_packet_data_append(packet_ptr, NX_WEBSOCKET_CRLF, NX_WEBSOCKET_CRLF_SIZE, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
+    }
 
     /* Fill the last \r\n.  */
     status += nx_packet_data_append(packet_ptr, NX_WEBSOCKET_CRLF, NX_WEBSOCKET_CRLF_SIZE, client_ptr -> nx_websocket_client_packet_pool_ptr, wait_option);
@@ -713,7 +692,7 @@ NX_PACKET *packet_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_secure_connect                PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -732,6 +711,8 @@ NX_PACKET *packet_ptr;
 /*    uri_path_length                       Length of uri path            */
 /*    protocol                              Pointer to protocol           */ 
 /*    protocol_length                       Length of protocol            */
+/*    bearer                                Pointer to bearer             */ 
+/*    bearer_length                         Length of bearer              */
 /*    wait_option                           Wait option                   */ 
 /*                                                                        */
 /*  OUTPUT                                                                */
@@ -746,17 +727,12 @@ NX_PACKET *packet_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_secure_connect(NX_WEBSOCKET_CLIENT *client_ptr, NX_SECURE_TLS_SESSION *tls_session,
                                            UCHAR *host, UINT host_length,
                                            UCHAR *uri_path, UINT uri_path_length,
-                                           UCHAR *protocol, UINT protocol_length,UINT wait_option)
+                                           UCHAR *protocol, UINT protocol_length,
+                                           UCHAR *bearer, UINT bearer_length, UINT wait_option)
 {
 
 UINT        status;
@@ -766,14 +742,13 @@ UINT        status;
     if ((client_ptr == NX_NULL) || (client_ptr -> nx_websocket_client_id != NX_WEBSOCKET_CLIENT_ID) || 
         (tls_session == NX_NULL) ||
         (host == NX_NULL) || (host_length == 0) || 
-        (uri_path == NX_NULL) || (uri_path_length == 0) ||
-        (protocol == NX_NULL) || (protocol_length == 0))
+        (uri_path == NX_NULL) || (uri_path_length == 0))
     {
         return(NX_PTR_ERROR);
     }
 
     /* Call actual secure connect function.  */
-    status = _nx_websocket_client_secure_connect(client_ptr, tls_session, host, host_length, uri_path, uri_path_length, protocol, protocol_length, wait_option);
+    status = _nx_websocket_client_secure_connect(client_ptr, tls_session, host, host_length, uri_path, uri_path_length, protocol, protocol_length, bearer, bearer_length, wait_option);
 
     /* Return completion status.  */
     return(status);
@@ -784,7 +759,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_secure_connect                 PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -805,6 +780,8 @@ UINT        status;
 /*    uri_path_length                       Length of uri path            */
 /*    protocol                              Pointer to protocol           */ 
 /*    protocol_length                       Length of protocol            */
+/*    bearer                                Pointer to bearer             */ 
+/*    bearer_length                         Length of bearer              */
 /*    wait_option                           Wait option                   */
 /*                                                                        */
 /*  OUTPUT                                                                */
@@ -819,17 +796,12 @@ UINT        status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_secure_connect(NX_WEBSOCKET_CLIENT *client_ptr, NX_SECURE_TLS_SESSION *tls_session,
                                           UCHAR *host, UINT host_length,
                                           UCHAR *uri_path, UINT uri_path_length,
-                                          UCHAR *protocol, UINT protocol_length,UINT wait_option)
+                                          UCHAR *protocol, UINT protocol_length,
+                                          UCHAR *bearer, UINT bearer_length, UINT wait_option)
 {
 
 UINT status;
@@ -865,7 +837,7 @@ UINT status;
     client_ptr -> nx_websocket_client_tls_session_ptr = tls_session;
     client_ptr -> nx_websocket_client_use_tls = NX_TRUE;
 
-    status = _nx_websocket_client_connect_internal(client_ptr, host, host_length, uri_path, uri_path_length, protocol, protocol_length, wait_option);
+    status = _nx_websocket_client_connect_internal(client_ptr, host, host_length, uri_path, uri_path_length, protocol, protocol_length, bearer, bearer_length, wait_option);
 
     /* Release the mutex and return */
     tx_mutex_put(&(client_ptr -> nx_websocket_client_mutex));
@@ -878,7 +850,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_name_compare                   PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -907,19 +879,14 @@ UINT status;
 /*    _nx_websocket_client_connect_response_process                       */
 /*                                          Process connect response      */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_name_compare(UCHAR *src, ULONG src_length, UCHAR *dest, ULONG dest_length)
 {
 UCHAR   ch;
 
     /* Compare the length. */
-    if(src_length != dest_length)
+    if((src_length != dest_length) ||
+       (src == NX_NULL) || (dest == NX_NULL))
     {
         return(NX_WEBSOCKET_ERROR);
     }
@@ -957,7 +924,7 @@ UCHAR   ch;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_connect_response_process       PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -989,12 +956,6 @@ UCHAR   ch;
 /*    _nx_websocket_client_connect_response_check                         */
 /*                                          Check connect response        */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_connect_response_process(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET *packet_ptr)
 {
@@ -1009,7 +970,6 @@ UCHAR   key[NX_WEBSOCKET_ACCEPT_KEY_SIZE + 1];
 UINT    key_size = 0;
 UCHAR   upgrade_flag = NX_FALSE;
 UCHAR   connection_flag = NX_FALSE;
-UCHAR   protocol_cnt = 0;
 UCHAR   accept_cnt = 0;
 
     NX_PARAMETER_NOT_USED(client_ptr);
@@ -1059,7 +1019,7 @@ UCHAR   accept_cnt = 0;
     while (((buffer_ptr + 1) < packet_ptr -> nx_packet_append_ptr) && (*buffer_ptr != 0))
     {
 
-        /* Check for the <cr,lf,cr,lf> token.  This signals a blank line, which also 
+        /* Check for the <cr,lf,cr,lf> token.  This signals a blank line, which also
            specifies the start of the content.  */
         if ((*buffer_ptr == '\r') &&
             (*(buffer_ptr + 1) ==  '\n'))
@@ -1135,8 +1095,6 @@ UCHAR   accept_cnt = 0;
             {
                 return(NX_WEBSOCKET_INVALID_PACKET);
             }
-
-            protocol_cnt++;
         }
         else if (_nx_websocket_client_name_compare((UCHAR *)field_name, field_name_length, (UCHAR *)"Sec-WebSocket-Accept", sizeof("Sec-WebSocket-Accept") - 1) == NX_SUCCESS)
         {
@@ -1162,8 +1120,8 @@ UCHAR   accept_cnt = 0;
     /* Check if the all fields are processed and found as required.  */
     if ((offset != packet_ptr -> nx_packet_length) ||
         (upgrade_flag != NX_TRUE) || (connection_flag != NX_TRUE) ||
-        (protocol_cnt != 1) || (accept_cnt != 1)) /* Both sec-websocket-protocol field and sec-websocket-accept field are allowed occur once only.
-                                                     Reference in RFC 6455, Section 11.3.3 and 11.3.4, Page 59-60 */
+        (accept_cnt != 1)) /* Sec-WebSocket-Accept field is allowed occur once only.
+                              Reference in RFC 6455, Section 11.3.3 and 11.3.4, Page 59-60 */
     {
         return(NX_WEBSOCKET_INVALID_PACKET);
     }
@@ -1176,7 +1134,7 @@ UCHAR   accept_cnt = 0;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_disconnect                    PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1201,12 +1159,6 @@ UCHAR   accept_cnt = 0;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_disconnect(NX_WEBSOCKET_CLIENT *client_ptr, UINT wait_option)
@@ -1233,7 +1185,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_disconnect                     PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1261,12 +1213,6 @@ UINT        status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_disconnect(NX_WEBSOCKET_CLIENT *client_ptr, UINT wait_option)
@@ -1331,7 +1277,7 @@ NX_PACKET  *packet_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_send                          PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1360,12 +1306,6 @@ NX_PACKET  *packet_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_send(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET *packet_ptr, UINT code, UINT is_final, UINT wait_option)
 {
@@ -1392,7 +1332,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_send                           PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1420,12 +1360,6 @@ UINT        status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_send(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET *packet_ptr, UINT code, UINT is_final, UINT wait_option)
@@ -1498,7 +1432,7 @@ UINT header_size = NX_WEBSOCKET_HEADER_NORMAL_SIZE;
 
     /* Fill the next byte for MASK and Payload length.  */
     *data_ptr = NX_WEBSOCKET_MASK;
-    if (packet_ptr -> nx_packet_length < 125)
+    if (packet_ptr -> nx_packet_length <= 125)
     {
         *data_ptr |= (UCHAR)packet_ptr -> nx_packet_length;
         data_ptr++;
@@ -1562,7 +1496,7 @@ UINT header_size = NX_WEBSOCKET_HEADER_NORMAL_SIZE;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_receive                       PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1590,12 +1524,6 @@ UINT header_size = NX_WEBSOCKET_HEADER_NORMAL_SIZE;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_receive(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, UINT *code, UINT wait_option)
 {
@@ -1622,7 +1550,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_receive                        PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1652,12 +1580,6 @@ UINT        status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_receive(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, UINT *code, UINT wait_option)
@@ -1759,12 +1681,59 @@ UINT        status = NX_SUCCESS;
     }
 }
 
+/* Send a PONG carrying the supplied payload, in reply to a received PING.
+
+   The client mutex is held on entry and is still held on return.  It is not dropped for the
+   send: _nx_websocket_client_send() takes the mutex itself, and ThreadX mutexes are recursive,
+   so the nested acquire and release leave this function's ownership intact.  Dropping it would
+   open a window in which another thread could run _nx_websocket_client_cleanup() and release
+   the packet the caller is still parsing.
+
+   Every wait is NX_NO_WAIT so that no unbounded block is taken while the mutex is held.  A PONG
+   is a courtesy reply -- losing one costs a keepalive round trip -- so resource pressure is
+   reported to the caller rather than tearing the connection down.  */
+static UINT _nx_websocket_client_pong_send(NX_WEBSOCKET_CLIENT *client_ptr, UCHAR *payload, ULONG payload_length)
+{
+UINT       status;
+NX_PACKET *pong_packet;
+
+
+    status = _nx_websocket_client_packet_allocate(client_ptr, &pong_packet, NX_NO_WAIT);
+    if (status != NX_SUCCESS)
+    {
+        return(status);
+    }
+
+    if (payload_length > 0)
+    {
+        status = _nx_packet_data_append(pong_packet, payload, payload_length,
+                                        client_ptr -> nx_websocket_client_packet_pool_ptr, NX_NO_WAIT);
+        if (status != NX_SUCCESS)
+        {
+            _nx_packet_release(pong_packet);
+            return(status);
+        }
+    }
+
+    status = _nx_websocket_client_send(client_ptr, pong_packet, NX_WEBSOCKET_OPCODE_PONG, NX_TRUE, NX_NO_WAIT);
+    if (status != NX_SUCCESS)
+    {
+
+        /* Neither _nx_websocket_client_send() nor the TCP/TLS send releases the packet on
+           failure, so ownership is still ours.  */
+        _nx_packet_release(pong_packet);
+    }
+
+    return(status);
+}
+
+
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_data_process                   PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -1794,12 +1763,6 @@ UINT        status = NX_SUCCESS;
 /*                                                                        */
 /*    _nx_websocket_client_receive          Receive websocket data        */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_data_process(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, UINT *code)
 {
@@ -1813,6 +1776,7 @@ ULONG bytes_copied;
 ULONG packet_length;
 NX_PACKET *data_packet;
 UCHAR *data_ptr;
+UCHAR is_control_frame = NX_FALSE;
 
 
     /* Is there a packet waiting for processing? */
@@ -1872,6 +1836,21 @@ UCHAR *data_ptr;
         fin_bit = bytes[0] & NX_WEBSOCKET_FIN_MASK;
         opcode = bytes[0] & NX_WEBSOCKET_OPCODE_MASK;
 
+        if ((opcode == NX_WEBSOCKET_OPCODE_PING) ||
+            (opcode == NX_WEBSOCKET_OPCODE_PONG) ||
+            (opcode == NX_WEBSOCKET_OPCODE_CONNECTION_CLOSE))
+        {
+
+            /* A control frame cannot be fragmented */
+            if (fin_bit != NX_WEBSOCKET_FIN)
+            {
+                _nx_websocket_client_cleanup(client_ptr);
+                return(NX_INVALID_PACKET);
+            }
+
+            is_control_frame = NX_TRUE;
+        }
+
         /* Parse the mask bit and payload length */
         if (bytes[1] & NX_WEBSOCKET_MASK)
         {
@@ -1928,6 +1907,23 @@ UCHAR *data_ptr;
             offset += NX_WEBSOCKET_MASKING_KEY_SIZE;
         }
 
+        if (is_control_frame == NX_TRUE)
+        {
+
+            /* A control frame cannot have a payload longer than 125 bytes */
+            if (payload_length > NX_WEBSOCKET_CONTROL_FRAME_PAYLOAD_MAXIMUM_LENGTH)
+            {
+                _nx_websocket_client_cleanup(client_ptr);
+                return(NX_INVALID_PACKET);
+            }
+
+            /* Control frames are processed only if the frame is complete. */
+            if ((*packet_ptr) -> nx_packet_length < (offset + payload_length))
+            {
+                return(NX_CONTINUE);
+            }
+        }
+
         /* Set the flag to indicate the frame header found, and re-initialize corresponding variables */
         client_ptr -> nx_websocket_client_frame_header_found = NX_TRUE;
         client_ptr -> nx_websocket_client_frame_data_received = 0;
@@ -1936,55 +1932,59 @@ UCHAR *data_ptr;
         client_ptr -> nx_websocket_client_frame_data_length = payload_length;
 
         /* Check the rules apply to fragmentation corresponding to the FIN bit and opcode
-        RFC 6455, Section 5.4, Page 33-35 */
-        if (fin_bit == NX_WEBSOCKET_FIN) /* This is the final frame (tip: the first frame may also be the final frame) */
+        RFC 6455, Section 5.4, Page 33-35. A control frame may be interleaved between the
+        fragments of a fragmented message, and must not touch the data frame states. */
+        if (is_control_frame == NX_FALSE)
         {
-            if (client_ptr -> nx_websocket_client_frame_fragmented == NX_FALSE) /* A single unfragmented frame shall be received */
+            if (fin_bit == NX_WEBSOCKET_FIN) /* This is the final frame (tip: the first frame may also be the final frame) */
             {
-                if (opcode == 0) /* The opcode should not denotes a continuation frame for a single unfragmented frame */
+                if (client_ptr -> nx_websocket_client_frame_fragmented == NX_FALSE) /* A single unfragmented frame shall be received */
                 {
-                    _nx_websocket_client_cleanup(client_ptr);
-                    return(NX_INVALID_PACKET);
+                    if (opcode == 0) /* The opcode should not denotes a continuation frame for a single unfragmented frame */
+                    {
+                        _nx_websocket_client_cleanup(client_ptr);
+                        return(NX_INVALID_PACKET);
+                    }
+
+                    /* Update the header opcode */
+                    client_ptr -> nx_websocket_client_frame_opcode = opcode;
                 }
-
-                /* Update the header opcode */
-                client_ptr -> nx_websocket_client_frame_opcode = opcode;
-            }
-            else /* This is the termination frame in overall fragmented frames */
-            {
-                if (opcode != 0) /* The opcode of the termination frame shall be zero */
+                else /* This is the termination frame in overall fragmented frames */
                 {
-                    _nx_websocket_client_cleanup(client_ptr);
-                    return(NX_INVALID_PACKET);
+                    if (opcode != 0) /* The opcode of the termination frame shall be zero */
+                    {
+                        _nx_websocket_client_cleanup(client_ptr);
+                        return(NX_INVALID_PACKET);
+                    }
+
+                    /* Set the header flag to be unfragmented for next time to use */
+                    client_ptr -> nx_websocket_client_frame_fragmented = NX_FALSE;
                 }
-
-                /* Set the header flag to be unfragmented for next time to use */
-                client_ptr -> nx_websocket_client_frame_fragmented = NX_FALSE;
             }
-        }
-        else /* This is not the final header */
-        {
-            if (client_ptr -> nx_websocket_client_frame_fragmented == NX_FALSE) /* This is the beginning frame in fragmented frames */
+            else /* This is not the final header */
             {
-
-                /* The opcode of the beginning frame shall indicate the opcode of overall fragmented frames. Besides,
-                since control frames cannot be fragmented, the supported frame type shall be text or binary */
-                if ((opcode != NX_WEBSOCKET_OPCODE_BINARY_FRAME) && (opcode != NX_WEBSOCKET_OPCODE_TEXT_FRAME))
+                if (client_ptr -> nx_websocket_client_frame_fragmented == NX_FALSE) /* This is the beginning frame in fragmented frames */
                 {
-                    _nx_websocket_client_cleanup(client_ptr);
-                    return(NX_INVALID_PACKET);
+
+                    /* The opcode of the beginning frame shall indicate the opcode of overall fragmented frames. Besides,
+                    since control frames cannot be fragmented, the supported frame type shall be text or binary */
+                    if ((opcode != NX_WEBSOCKET_OPCODE_BINARY_FRAME) && (opcode != NX_WEBSOCKET_OPCODE_TEXT_FRAME))
+                    {
+                        _nx_websocket_client_cleanup(client_ptr);
+                        return(NX_INVALID_PACKET);
+                    }
+
+                    /* Update the frame fragmented flag and the opcode since a beginning frame is received */
+                    client_ptr -> nx_websocket_client_frame_fragmented = NX_TRUE;
+                    client_ptr -> nx_websocket_client_frame_opcode = opcode;
                 }
-
-                /* Update the frame fragmented flag and the opcode since a beginning frame is received */
-                client_ptr -> nx_websocket_client_frame_fragmented = NX_TRUE;
-                client_ptr -> nx_websocket_client_frame_opcode = opcode;
-            }
-            else /* This is a continuation frame in overall fragmented frames */
-            {
-                if (opcode != 0) /* The opcode of a continuation frame shall be zero */
+                else /* This is a continuation frame in overall fragmented frames */
                 {
-                    _nx_websocket_client_cleanup(client_ptr);
-                    return(NX_INVALID_PACKET);
+                    if (opcode != 0) /* The opcode of a continuation frame shall be zero */
+                    {
+                        _nx_websocket_client_cleanup(client_ptr);
+                        return(NX_INVALID_PACKET);
+                    }
                 }
             }
         }
@@ -1996,74 +1996,83 @@ UCHAR *data_ptr;
         {
             if (status == NX_NO_PACKET)
             {
-
-                /* Try to receive more payload data from TCP/TLS if the packet holds the WebSocket header only */
-                return(NX_CONTINUE);
+                if (client_ptr -> nx_websocket_client_frame_data_length > 0)
+                {
+                    /* Try to receive more payload data from TCP/TLS if the packet holds the WebSocket header only */
+                    return(NX_CONTINUE);
+                }
             }
-
-            /* Return error status */
-            return(status);
+            else
+            {
+                /* Return error status */
+                return(status);
+            }
         }
     }
 
     /* Reset payload length and use the variable to count the data length processed by the function call this time */
     payload_length = 0;
 
-    /* Unmask payload data if there is masking key. */
-    if (client_ptr -> nx_websocket_client_frame_masked == NX_TRUE)
+    if (*packet_ptr)
     {
-        data_packet = (*packet_ptr);
-#ifndef NX_DISABLE_PACKET_CHAIN
-        while (data_packet && client_ptr -> nx_websocket_client_frame_header_found)
+        /* Unmask payload data if there is masking key. */
+        if (client_ptr -> nx_websocket_client_frame_masked == NX_TRUE)
         {
+            data_packet = (*packet_ptr);
+#ifndef NX_DISABLE_PACKET_CHAIN
+            while (data_packet && client_ptr -> nx_websocket_client_frame_header_found)
+            {
 #endif /* NX_DISABLE_PACKET_CHAIN  */
 
-            data_ptr = (*packet_ptr) -> nx_packet_prepend_ptr;
-            while (data_ptr < data_packet -> nx_packet_append_ptr)
-            {
-
-                /* Unmask payload data byte by byte */
-                *data_ptr ^= client_ptr -> nx_websocket_client_frame_masking_key[client_ptr -> nx_websocket_client_frame_data_received % 4];
-                data_ptr++;
-
-                /* Increase the payload length for the usage in frame process */
-                payload_length++;
-
-                /* Check and jump out if all data payload in the frame have been processed. */
-                client_ptr -> nx_websocket_client_frame_data_received++;
-                if (client_ptr -> nx_websocket_client_frame_data_received >= client_ptr -> nx_websocket_client_frame_data_length)
+                /* Unmask within the current packet of the chain, so that the cursor and
+                   its bound always belong to the same packet.  */
+                data_ptr = data_packet -> nx_packet_prepend_ptr;
+                while (data_ptr < data_packet -> nx_packet_append_ptr)
                 {
 
-                    /* Reset the frame header flag as not found and break. */
-                    client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
-                    break;
+                    /* Unmask payload data byte by byte */
+                    *data_ptr ^= client_ptr -> nx_websocket_client_frame_masking_key[client_ptr -> nx_websocket_client_frame_data_received % 4];
+                    data_ptr++;
+
+                    /* Increase the payload length for the usage in frame process */
+                    payload_length++;
+
+                    /* Check and jump out if all data payload in the frame have been processed. */
+                    client_ptr -> nx_websocket_client_frame_data_received++;
+                    if (client_ptr -> nx_websocket_client_frame_data_received >= client_ptr -> nx_websocket_client_frame_data_length)
+                    {
+
+                        /* Reset the frame header flag as not found and break. */
+                        client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+                        break;
+                    }
                 }
-            }
 
 #ifndef NX_DISABLE_PACKET_CHAIN
-            data_packet = data_packet -> nx_packet_next;
-        }
+                data_packet = data_packet -> nx_packet_next;
+            }
 #endif /* NX_DISABLE_PACKET_CHAIN  */
-    }
+        }
 
-    /* Add the payload length if no masking key */
-    else
-    {
-
-        /* Check and adjust received data length for processing */
-        payload_length = (*packet_ptr) -> nx_packet_length;
-        if (payload_length >= (client_ptr -> nx_websocket_client_frame_data_length - client_ptr -> nx_websocket_client_frame_data_received))
+        /* Add the payload length if no masking key */
+        else
         {
 
-            /* The maximum the payload length for each frame process shall not exceed the remaining frame data to be received */
-            payload_length = (client_ptr -> nx_websocket_client_frame_data_length - client_ptr -> nx_websocket_client_frame_data_received);
+            /* Check and adjust received data length for processing */
+            payload_length = (*packet_ptr) -> nx_packet_length;
+            if (payload_length >= (client_ptr -> nx_websocket_client_frame_data_length - client_ptr -> nx_websocket_client_frame_data_received))
+            {
 
-            /* Reset the frame header flag as not found. */
-            client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+                /* The maximum the payload length for each frame process shall not exceed the remaining frame data to be received */
+                payload_length = (client_ptr -> nx_websocket_client_frame_data_length - client_ptr -> nx_websocket_client_frame_data_received);
+
+                /* Reset the frame header flag as not found. */
+                client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+            }
+
+            /* Add the length to the total count */
+            client_ptr -> nx_websocket_client_frame_data_received += payload_length;
         }
-
-        /* Add the length to the total count */
-        client_ptr -> nx_websocket_client_frame_data_received += payload_length;
     }
 
     /* Check the opcode for the received frame, and return corresponding status. */
@@ -2073,6 +2082,16 @@ UCHAR *data_ptr;
         case NX_WEBSOCKET_OPCODE_TEXT_FRAME:
         case NX_WEBSOCKET_OPCODE_BINARY_FRAME:
         {
+
+            /* A zero-length data frame carries nothing to hand to the application, and
+               trimming its header has already consumed the whole packet.  Keep parsing, which
+               is what this function did for every empty frame before control frames were
+               dispatched.  */
+            if (*packet_ptr == NX_NULL)
+            {
+                client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+                return(NX_CONTINUE);
+            }
 
             /* Assign the return opcode by the pre-stored opcode */
             *code = client_ptr -> nx_websocket_client_frame_opcode;
@@ -2171,12 +2190,6 @@ UCHAR *data_ptr;
 
         case NX_WEBSOCKET_OPCODE_CONNECTION_CLOSE:
         {
-            /* Make sure the complete control frame is received */
-            if (client_ptr -> nx_websocket_client_frame_data_received < client_ptr -> nx_websocket_client_frame_data_length)
-            {
-                return(NX_CONTINUE);
-            }
-
             /* A disconnection is informed, notify the application.  */
             if (client_ptr -> nx_websocket_client_connection_status_callback)
             {
@@ -2201,28 +2214,81 @@ UCHAR *data_ptr;
         }
 
         case NX_WEBSOCKET_OPCODE_PING:
+        {
+
+            /* Because we have found a full frame, reset the flag for frame header found (necessary especially if the payload was empty) */
+            client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+
+            /* Copy out the payload, since it must be echoed in the PONG, then trim it from the
+               frame.  A control frame may carry no payload at all, in which case trimming the
+               header has already consumed the whole packet and *packet_ptr is NX_NULL, so both
+               steps are skipped.  */
+            if (client_ptr -> nx_websocket_client_frame_data_length > 0)
+            {
+            UCHAR ping_payload[NX_WEBSOCKET_CONTROL_FRAME_PAYLOAD_MAXIMUM_LENGTH];
+
+                status = _nx_packet_data_extract_offset(*packet_ptr, 0, ping_payload,
+                                                       client_ptr -> nx_websocket_client_frame_data_length, &bytes_copied);
+
+                /* The whole payload must have been copied: the extract reports a short copy
+                   through bytes_copied rather than through the status.  */
+                if ((status != NX_SUCCESS) || (bytes_copied != client_ptr -> nx_websocket_client_frame_data_length))
+                {
+                    _nx_websocket_client_cleanup(client_ptr);
+                    return(NX_INVALID_PACKET);
+                }
+
+                /* Trim the PING payload */
+                status = _nx_websocket_client_packet_trim(client_ptr, packet_ptr, client_ptr -> nx_websocket_client_frame_data_length);
+
+                /* Update the waiting list */
+                client_ptr -> nx_websocket_client_processing_packet = *packet_ptr;
+
+                if ((status != NX_WEBSOCKET_SUCCESS) && (status != NX_NO_PACKET))
+                {
+                    return(status);
+                }
+
+                status = _nx_websocket_client_pong_send(client_ptr, ping_payload,
+                                                        client_ptr -> nx_websocket_client_frame_data_length);
+            }
+            else
+            {
+                status = _nx_websocket_client_pong_send(client_ptr, NX_NULL, 0);
+            }
+
+            /* A PONG is a courtesy reply: if it could not be sent the connection is still
+               usable, so the frame is reported as consumed either way.  */
+            NX_PARAMETER_NOT_USED(status);
+
+            /* A PING frame is parsed and found, continue to check any more data or frame received */
+            return(NX_CONTINUE);
+        }
+
         case NX_WEBSOCKET_OPCODE_PONG:
         {
 
-            /* Make sure the complete control frame is received */
-            if (client_ptr -> nx_websocket_client_frame_data_received < client_ptr -> nx_websocket_client_frame_data_length)
+            /* Because we have found a full frame, reset the flag for frame header found (necessary especially if the payload was empty) */
+            client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+
+            /* Trim payload data in the frame.  A PONG may carry no payload, in which case
+               trimming the header has already consumed the whole packet and there is nothing
+               left to trim.  */
+            if (client_ptr -> nx_websocket_client_frame_data_length > 0)
             {
-                return(NX_CONTINUE);
+                status = _nx_websocket_client_packet_trim(client_ptr, packet_ptr, client_ptr -> nx_websocket_client_frame_data_length);
+
+                /* Update the waiting list */
+                client_ptr -> nx_websocket_client_processing_packet = *packet_ptr;
+
+                /* Check if error status happens */
+                if ((status != NX_WEBSOCKET_SUCCESS) && (status != NX_NO_PACKET))
+                {
+                    return(status);
+                }
             }
 
-            /* Trim payload data in the frame. */
-            status = _nx_websocket_client_packet_trim(client_ptr, packet_ptr, client_ptr -> nx_websocket_client_frame_data_received);
-
-            /* Update the waiting list */
-            client_ptr -> nx_websocket_client_processing_packet = *packet_ptr;
-
-            /* Check if error status happens */
-            if ((status != NX_WEBSOCKET_SUCCESS) && (status != NX_NO_PACKET))
-            {
-                return(status);
-            }
-
-            /* A PING/PONG frame is parsed and found, continue to check any more data or frame received */
+            /* A PONG frame is parsed and found, continue to check any more data or frame received */
             return(NX_CONTINUE);
         }
 
@@ -2241,7 +2307,7 @@ UCHAR *data_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_packet_trim                    PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2267,12 +2333,6 @@ UCHAR *data_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_websocket_client_data_process     Process data frame            */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_packet_trim(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, ULONG trim_size)
@@ -2338,7 +2398,7 @@ NX_PACKET   *previous_packet_ptr = NX_NULL;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_websocket_client_packet_allocate               PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2365,12 +2425,6 @@ NX_PACKET   *previous_packet_ptr = NX_NULL;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_packet_allocate(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, ULONG wait_option)
 {
@@ -2396,7 +2450,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_packet_allocate                PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2425,12 +2479,6 @@ UINT        status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_packet_allocate(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, ULONG wait_option)
 {
@@ -2442,11 +2490,11 @@ UINT        status;
     if (client_ptr -> nx_websocket_client_use_tls)
     {
 
-        /* Use TLS packet allocate.  The TLS packet allocate is able to count for 
+        /* Use TLS packet allocate.  The TLS packet allocate is able to count for
            TLS-related header space including crypto initial vector area. */
         status = nx_secure_tls_packet_allocate(client_ptr -> nx_websocket_client_tls_session_ptr,
                                                client_ptr -> nx_websocket_client_packet_pool_ptr,
-                                               packet_ptr, TX_WAIT_FOREVER);
+                                               packet_ptr, wait_option);
     }
     else
     {
@@ -2495,7 +2543,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_packet_send                    PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2524,12 +2572,6 @@ UINT        status;
 /*    _nx_websocket_client_connect_internal Make websocket connection     */
 /*    _nx_websocket_client_send             Send websocket data frame     */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_packet_send(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET *packet_ptr, ULONG wait_option)
 {
@@ -2557,7 +2599,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_packet_receive                 PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2585,12 +2627,6 @@ UINT status;
 /*                                                                        */
 /*    _nx_websocket_client_connect_internal Make websocket connection     */
 /*    _nx_websocket_client_receive          Receive websocket data frame  */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_packet_receive(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET **packet_ptr, ULONG wait_option)
@@ -2626,7 +2662,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_connect_response_check         PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2658,12 +2694,6 @@ UINT status;
 /*                                                                        */
 /*    _nx_websocket_client_connect_internal Make websocket connection     */
 /*    _nx_websocket_client_receive          Receive websocket data frame  */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_connect_response_check(NX_WEBSOCKET_CLIENT *client_ptr, NX_PACKET *packet_ptr, UINT wait_option)
@@ -2817,7 +2847,7 @@ NX_PACKET *tmp_ptr;
 /*                                                                        */
 /*    _nxe_websocket_client_connection_status_callback_set                */
 /*                                                        PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2846,12 +2876,6 @@ NX_PACKET *tmp_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_websocket_client_connection_status_callback_set(NX_WEBSOCKET_CLIENT *client_ptr, VOID *context,
                                                            VOID (*connection_status_callback)(NX_WEBSOCKET_CLIENT *, VOID *, UINT))
@@ -2877,7 +2901,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_connection_status_callback_set PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2905,12 +2929,6 @@ UINT        status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_websocket_client_connection_status_callback_set(NX_WEBSOCKET_CLIENT *client_ptr, VOID *context,
                                                           VOID (*connection_status_callback)(NX_WEBSOCKET_CLIENT *, VOID *, UINT))
@@ -2936,7 +2954,7 @@ UINT  _nx_websocket_client_connection_status_callback_set(NX_WEBSOCKET_CLIENT *c
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_websocket_client_cleanup                        PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Bo Chen, Microsoft Corporation                                      */
@@ -2965,18 +2983,16 @@ UINT  _nx_websocket_client_connection_status_callback_set(NX_WEBSOCKET_CLIENT *c
 /*                                          Check connect response        */
 /*    _nx_websocket_client_connect_internal Make websocket connection     */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Bo Chen                  Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 void  _nx_websocket_client_cleanup(NX_WEBSOCKET_CLIENT *client_ptr)
 {
 
     /* Reset the flag for frame header found */
     client_ptr -> nx_websocket_client_frame_header_found = NX_FALSE;
+
+    /* Reset the fragmentation state as well, so that a message left half received by the error
+       being cleaned up here is not carried over into whatever is parsed next */
+    client_ptr -> nx_websocket_client_frame_fragmented = NX_FALSE;
 
     /* Release the waiting list.  */
     if (client_ptr -> nx_websocket_client_processing_packet)

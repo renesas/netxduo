@@ -1,9 +1,20 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 5.23 If SEND call arrives on state LAST-ACK, TCP MUST return "error: connection closing".  */
 
 /* Procedure
    1. Connection.
    2. Client calls disconnect and sends a FIN packet..
-   3. Server replies an ACK packet and calls disconnect command.  
+   3. Server replies an ACK packet and calls disconnect command.
    4. Server becomes LSAT_ACK state.
    5. Server calls send command and checks the status is NX_NOT_CONNECTED.  */
 

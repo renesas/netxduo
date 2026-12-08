@@ -1,10 +1,21 @@
-/* This NetX test concentrates on the basic multicast ICMPv6 operation.  
- * Two nodes (A and B) with link local addresses. 
- * Let node A finish DAD first. 
- * Let node A ping all node multicast address. 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* This NetX test concentrates on the basic multicast ICMPv6 operation.
+ * Two nodes (A and B) with link local addresses.
+ * Let node A finish DAD first.
+ * Let node A ping all node multicast address.
  * Since the state of address for node B is still tentative, B would not respond A.
- * Let node B finish DAD. 
- * Let node A ping all node multicast address. 
+ * Let node B finish DAD.
+ * Let node A ping all node multicast address.
  * Check the return status of ping from A. */
 
 #include   "tx_api.h"

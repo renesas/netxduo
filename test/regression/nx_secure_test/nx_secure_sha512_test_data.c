@@ -1,3 +1,15 @@
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #ifndef NX_CRYPTO_STANDALONE_ENABLE
 #include "nx_api.h"
 #else
@@ -9,6 +21,12 @@
 #define MAXIMUM_PLAIN_BYTES 256
 #endif /* MAXIMUM_PLAIN_BYTES */
 
+/* NOTE: The MSVC backend (c2) raises an internal compiler error (C1001)
+   when a zero-length array is referenced in a static aggregate initializer.
+   The empty test vectors below are therefore declared with a single unused
+   byte and their paired length is fixed at 0, so the hashed input is still
+   empty and every expected digest is unchanged. */
+
 typedef struct
 {
     UCHAR *plain;
@@ -18,8 +36,7 @@ typedef struct
 
 #if MAXIMUM_PLAIN_BYTES >= 0
 /*  */
-static UCHAR plain_0_0[] = {
-};
+static UCHAR plain_0_0[1] = { 0 };
 
 /* CF83E1357EEFB8BDF1542850D66D8007D620E4050B5715DC83F4A921D36CE9CE47D0D13C5D85F2B0FF8318D2877EEC2F63B931BD47417A81A538327AF927DA3E */
 static UCHAR secret_0_0[] = {
@@ -51165,7 +51182,7 @@ static UCHAR secret_257_9[] = {
 SHA512_DATA sha512_data[] = 
 {
 #if MAXIMUM_PLAIN_BYTES >= 0
-    {plain_0_0, sizeof(plain_0_0), secret_0_0},
+    {plain_0_0, 0, secret_0_0},
 #endif /* MAXIMUM_PLAIN_BYTES >= 0 */
 
 #if MAXIMUM_PLAIN_BYTES >= 1

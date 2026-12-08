@@ -1,9 +1,20 @@
-/* 3.18:TCP, in FINWAIT-1 state, 
-        MUST return an ACK with proper SEQ and ACK numbers after recv a seg with OTW SEQ or unacc ACK number, 
-        and remain in same state If the connection is in a synchronized state, 
-        any unacceptable segment (out of window sequence number or unacceptible acknowledgment number) 
-        must elicit only an empty acknowledgment segment containing the current send-sequence number 
-        and an acknowledgment indicating the next sequence number expected to be received, 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* 3.18:TCP, in FINWAIT-1 state,
+        MUST return an ACK with proper SEQ and ACK numbers after recv a seg with OTW SEQ or unacc ACK number,
+        and remain in same state If the connection is in a synchronized state,
+        any unacceptable segment (out of window sequence number or unacceptible acknowledgment number)
+        must elicit only an empty acknowledgment segment containing the current send-sequence number
+        and an acknowledgment indicating the next sequence number expected to be received,
         and the connection remains in the same state.   */
 
 /*  Procedure

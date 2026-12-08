@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* Verify DHCPv6 Server can correctly process IANA option in DHCPv6 Solicit message.  */
 
 /*  Procedure
@@ -226,7 +237,7 @@ NX_PACKET   *my_packet;
         test_control_return(1);
     }
 
-     /* Note: For DUID types that do not require time, the 'duid_time' input can be left at zero. 
+     /* Note: For DUID types that do not require time, the 'duid_time' input can be left at zero.
         The DUID_TYPE and HW_TYPE are configurable options that are user defined in nx_dhcpv6_server.h.  */
 
     /* Set the DUID time as the start of the millenium. */

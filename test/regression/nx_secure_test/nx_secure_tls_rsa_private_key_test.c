@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This test removes p and q component in the private key and test if the server decrypts correctly.  */
 
 #include   "tx_api.h"
@@ -678,7 +689,7 @@ UINT       status;
 /* Timestamp function - should return Unix time formatted 32-bit integer. */
 static ULONG tls_timestamp_function(void)
 {
-    // Return a fixed epoch - 1500939067 seconds = 07/24/2017 @ 11:31pm (UTC) 
+    // Return a fixed epoch - 1500939067 seconds = 07/24/2017 @ 11:31pm (UTC)
     // 1541030400 = 0x5BDA4200L = 11/01/2018 @ 12:00AM (UTC)
     return(0x5BDA4200L); 
 }

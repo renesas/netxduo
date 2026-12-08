@@ -1,8 +1,19 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on basic IP fragmentation.  */
 /* Requirement: __PRODUCT_NETXDUO__ is defined, NX_DISABLE_FRAGMENTATION is not defined. */
 /* Test sequence:
  * 1. Client send UDP 1500 bytes to Server.
- * 2. Modify the protocol with ICMP for second fragment packet. 
+ * 2. Modify the protocol with ICMP for second fragment packet.
  * 3. Check if Server receive the 1500 bytes.
  */
 

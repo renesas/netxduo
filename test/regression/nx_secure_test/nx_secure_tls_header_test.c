@@ -1,3 +1,15 @@
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include <stdio.h>
 
 #include "nx_secure_tls_api.h"
@@ -67,7 +79,7 @@ USHORT message_type;
 
     nx_system_initialize();
 
-    status =  nx_packet_pool_create(&pool_0, "NetX Main Packet Pool", 1536,  (ULONG*)(((int)packet_pool_area + 64) & ~63) , NX_PACKET_POOL_SIZE);
+    status =  nx_packet_pool_create(&pool_0, "NetX Main Packet Pool", 1536,  (ULONG*)(((ALIGN_TYPE)packet_pool_area + 64) & ~63) , NX_PACKET_POOL_SIZE);
 
     nx_secure_tls_session_create(&session, &nx_crypto_tls_ciphers, crypto_metadata, sizeof(crypto_metadata));
     nx_secure_tls_session_reset(&session);
@@ -98,4 +110,3 @@ USHORT message_type;
         nx_packet_release(packet);
     }
 }
-

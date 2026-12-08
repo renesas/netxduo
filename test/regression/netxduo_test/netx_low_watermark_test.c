@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the basic TCP operation.  */
 
 #include   "tx_api.h"
@@ -142,7 +153,7 @@ UINT        max;
     /* Setup driver callback. */
     advanced_packet_process_callback = packet_process;
 
-    /* 1. Do not set low watermark or receive queue maximum. 
+    /* 1. Do not set low watermark or receive queue maximum.
      * All packets in pool_1 should be queued in TCP socket.
      * */
     verify_tcp(0, POOL_1_COUNT, 0, POOL_1_COUNT);

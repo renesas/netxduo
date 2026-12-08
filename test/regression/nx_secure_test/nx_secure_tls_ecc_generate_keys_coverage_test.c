@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include <stdio.h>
 
 #include "nx_secure_tls_api.h"
@@ -576,7 +587,7 @@ UINT public_key_size = 2;
                                               session.nx_secure_public_cipher_metadata_size,
                                               session.nx_secure_public_auth_metadata_area,
                                               session.nx_secure_public_auth_metadata_size);
-  //  EXPECT_EQ(NX_CRYPTO_NOT_SUCCESSFUL, status);    
+  //  EXPECT_EQ(NX_CRYPTO_NOT_SUCCESSFUL, status);
 
     /* Cover line 279 */
     fake_crypto_method.nx_crypto_cleanup = fake_cleanup;

@@ -1,4 +1,15 @@
-/* 23.02.04 TCP in LISTEN state, MUST reject an incoming SYN with 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* 23.02.04 TCP in LISTEN state, MUST reject an incoming SYN with
     local subnet address (128.1.2.0) as source IP address.  */
 
 /* Update
@@ -6,7 +17,7 @@
 
 /* Procedure
    1. Client send a SYN to Server.
-   2. Use packet_process function to receive and deal with the SYN packet. 
+   2. Use packet_process function to receive and deal with the SYN packet.
    3. Use packet_process function to receive and deal with the SYN packet,Judge the packet.  */
 
 #include    "tx_api.h"

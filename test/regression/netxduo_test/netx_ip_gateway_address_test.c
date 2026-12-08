@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the IP Address Set operation.  */
 
 #include   "tx_api.h"
@@ -203,7 +214,7 @@ NX_PACKET  *packet_ptr;
     }
 #endif /* NX_DISABLE_IP_INFO */
 
-    /* Send a packet out of network through the second interface. 
+    /* Send a packet out of network through the second interface.
      * But the default gateway is set at first interface. */
     nx_udp_socket_source_send(&socket_0, packet_ptr, IP_ADDRESS(1, 4, 3, 5), 12, 1);
 

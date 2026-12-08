@@ -1,3 +1,16 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+// Portions of this file were generated with AI assistance.
+
 /* MQTT over websocket connect test.  This test case validates MQTT client connect over websocket in blocking mode. */
 
 #include   "tx_api.h"
@@ -372,7 +385,7 @@ UCHAR   digest[TEST_CONNECT_DIGEST_SIZE];
     while (((buffer_ptr + 1) < packet_ptr -> nx_packet_append_ptr) && (*buffer_ptr != 0))
     {
 
-        /* Check for the <cr,lf,cr,lf> token.  This signals a blank line, which also 
+        /* Check for the <cr,lf,cr,lf> token.  This signals a blank line, which also
            specifies the start of the content.  */
         if ((*buffer_ptr == '\r') &&
             (*(buffer_ptr + 1) ==  '\n'))
@@ -546,7 +559,11 @@ UINT       packet_count;
         }
 #endif
         if (status)
+        {
             SET_ERROR_COUNTER(&error_counter, __FILE__, __LINE__);
+            test_control_return(1);
+            return;
+        }
 
         /* Get connect_key.  */
         _server_connect_response_process(packet_ptr);
@@ -736,4 +753,3 @@ void       netx_mqtt_websocket_block_test_application_define(void *first_unused_
     test_control_return(3);
 }
 #endif
-

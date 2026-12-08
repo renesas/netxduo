@@ -1,3 +1,16 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+// Portions of this file were generated with AI assistance.
+
 #include   "tx_api.h"
 #include   "nx_api.h"
 #include   "nx_tcp.h"
@@ -478,7 +491,7 @@ UINT       status;
 /* Timestamp function - should return Unix time formatted 32-bit integer. */
 static ULONG tls_timestamp_function(void)
 {
-    // Return a fixed epoch - 1500939067 seconds = 07/24/2017 @ 11:31pm (UTC) 
+    // Return a fixed epoch - 1500939067 seconds = 07/24/2017 @ 11:31pm (UTC)
     return(0x5976833BL); 
 }
 
@@ -850,7 +863,7 @@ int hash_size;
     receive_buffer[0] = NX_SECURE_TLS_APPLICATION_DATA;
     length = hash_size;
     status = _nx_secure_tls_verify_mac(&client_tls_session, receive_buffer, 0, send_packet, 0, &length);
-    EXPECT_EQ(NX_SUCCESS, status);
+    EXPECT_EQ(NX_SECURE_TLS_PADDING_CHECK_FAILED, status);
 
     length = 0;
     status = _nx_secure_tls_verify_mac(&client_tls_session, receive_buffer, 0, send_packet, 0, &length);
@@ -902,12 +915,12 @@ int hash_size;
     receive_buffer[0] = NX_SECURE_TLS_APPLICATION_DATA;
     client_tls_session.nx_secure_tls_remote_sequence_number[0] = 1;
     status = _nx_secure_tls_verify_mac(&client_tls_session, receive_buffer, 0, send_packet, 0, &length);
-    EXPECT_EQ(NX_SUCCESS, status);
+    EXPECT_EQ(NX_SECURE_TLS_PADDING_CHECK_FAILED, status);
 
     length = 20; /* Hash size of the current session. */
     client_tls_session.nx_secure_tls_remote_sequence_number[0] = -1; /* sequence overflow. */
     status = _nx_secure_tls_verify_mac(&client_tls_session, receive_buffer, 0, send_packet, 0, &length);
-    EXPECT_EQ(NX_SUCCESS, status);
+    EXPECT_EQ(NX_SECURE_TLS_PADDING_CHECK_FAILED, status);
 
     /* record length is less than hash size. */
     length = 1;
@@ -1159,7 +1172,7 @@ int hash_size;
     {
 #ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES
         /* For PSK ciphersuites, add a PSK and identity hint.  For the client, we need to add the identity
-           and set it for the particular server with which we want to communicate. 
+           and set it for the particular server with which we want to communicate.
            "Client_identity" is the identity hint used by default in the OpenSSL s_server application
            when uisng PSK ciphersuites. */       
         nx_secure_tls_psk_add(&client_tls_session, tls_psk, sizeof(tls_psk), "Client_identity", 15, "12345678", 8);

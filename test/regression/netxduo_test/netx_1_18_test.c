@@ -1,8 +1,19 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 1.18 TCP MUST be capable of progressing to ESTABLISHED state after receiving SYN,ACK in SYN-SENT state.   */
 
 /* Procedure
    1. Client sends a SYN packet and becomes SYN_SENT state.
-   2. Server receives the SYN packet and replies a SYN + ACK packet.  
+   2. Server receives the SYN packet and replies a SYN + ACK packet.
    3. Check the state of client is SYN_SENT.
    4. Let client deal with the SYN + ACK packet and checks the state of client is ESTABLISHED.  */
 

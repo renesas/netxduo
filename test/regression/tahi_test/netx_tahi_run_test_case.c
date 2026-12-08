@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 #include    "tx_api.h"
 #include    "nx_api.h"
 #include    "netx_tahi.h"
@@ -329,7 +340,7 @@ static void perform_decrypt_check(NX_IP *ip_ptr, char *pkt_data, int pkt_size, i
             if(current_pkt)
             {
 
-                /* A packet has been queued.  Examine the header of the packet. 
+                /* A packet has been queued.  Examine the header of the packet.
                    Include IPv6 header and ESP header in transport mode. */
                 if(((UINT)(pkt_size - 14) != current_pkt -> nx_packet_length) ||
                     (memcmp(pkt_data + 14, current_pkt -> nx_packet_prepend_ptr, 40) != 0))

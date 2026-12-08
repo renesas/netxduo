@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -26,11 +28,9 @@
 #ifdef NX_SECURE_ENABLE_DTLS
 #include "nx_secure_dtls.h"
 #endif /* NX_SECURE_ENABLE_DTLS */
+#include "nx_crypto_rsa.h"
 
 #ifndef NX_SECURE_DISABLE_X509
-static UCHAR handshake_hash[64 + 34 + 32]; /* We concatenate MD5 and SHA-1 hashes into this buffer, OR SHA-256. */
-static UCHAR _nx_secure_decrypted_signature[600];
-
 #if (NX_SECURE_TLS_TLS_1_2_ENABLED)
 static const UCHAR _NX_SECURE_OID_SHA256[] = {0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05, 0x00, 0x04, 0x20};
 #endif
@@ -41,7 +41,7 @@ static const UCHAR _NX_SECURE_OID_SHA256[] = {0x30, 0x31, 0x30, 0x0d, 0x06, 0x09
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_process_certificate_verify           PORTABLE C      */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -78,32 +78,6 @@ static const UCHAR _NX_SECURE_OID_SHA256[] = {0x30, 0x31, 0x30, 0x0d, 0x06, 0x09
 /*                                                                        */
 /*    None                                                                */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s), update   */
-/*                                            ECC find curve method,      */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  04-02-2021     Timothy Stapko           Modified comment(s),          */
-/*                                            updated X.509 return value, */
-/*                                            resulting in version 6.1.6  */
-/*  08-02-2021     Timothy Stapko           Modified comment(s), added    */
-/*                                            hash clone and cleanup,     */
-/*                                            resulting in version 6.1.8  */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s),          */
-/*                                            removed unnecessary code,   */
-/*                                            resulting in version 6.1.11 */
-/*  10-31-2022     Yanwu Cai                Modified comment(s),          */
-/*                                            updated parameters list,    */
-/*                                            resulting in version 6.2.0  */
-/*  03-08-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            fixed compiler errors when  */
-/*                                            x509 is disabled,           */
-/*                                            resulting in version 6.2.1  */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_tls_process_certificate_verify(NX_SECURE_TLS_SESSION *tls_session,
                                                UCHAR *packet_buffer, UINT message_length)
@@ -117,6 +91,8 @@ UINT                                  i;
 INT                                   compare_value = 1; /* Initialized to 1 to ensure that we fail if anything goes wrong with the comparison. */
 UCHAR                                *received_signature = NX_NULL;
 UCHAR                                *working_ptr;
+UCHAR                                *handshake_hash;
+UCHAR                                *decrypted_signature;
 NX_SECURE_X509_CRYPTO                *crypto_methods;
 const NX_CRYPTO_METHOD               *public_cipher_method;
 const NX_CRYPTO_METHOD               *hash_method = NX_NULL;
@@ -129,6 +105,7 @@ CHAR *metadata;
 ULONG metadata_size;
 const CHAR server_context[] = "TLS 1.3, server CertificateVerify\0"; /* Includes 0-byte separator. */
 const CHAR client_context[] = "TLS 1.3, client CertificateVerify\0"; /* Includes 0-byte separator. */
+UCHAR *pss_scratch;
 #endif
 #ifdef NX_SECURE_ENABLE_ECC_CIPHERSUITE
 const NX_CRYPTO_METHOD               *curve_method_cert;
@@ -171,6 +148,17 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
      */
 
 
+    /* Point at this session's CertificateVerify scratch area. These buffers used to be file-scope
+       statics, which two sessions verifying at the same time would overwrite for each other. They
+       are carved out of the crypto metadata area at session create time, so they are per-session.
+       Sending and processing a CertificateVerify never overlap within one session, so the send path
+       shares the same area. */
+    handshake_hash = &((UCHAR *)tls_session -> nx_secure_tls_certificate_verify_scratch)[NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_OFFSET];
+    decrypted_signature = &((UCHAR *)tls_session -> nx_secure_tls_certificate_verify_scratch)[NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_OFFSET];
+#if (NX_SECURE_TLS_TLS_1_3_ENABLED)
+    pss_scratch = &((UCHAR *)tls_session -> nx_secure_tls_certificate_verify_scratch)[NX_SECURE_TLS_CERTIFICATE_VERIFY_PSS_OFFSET];
+#endif
+
     /* Get reference to remote device certificate so we can get the public key for signature verification. */
     status = _nx_secure_x509_remote_endpoint_certificate_get(&tls_session -> nx_secure_tls_credentials.nx_secure_tls_certificate_store,
                                                              &client_certificate);
@@ -184,7 +172,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
 #if (NX_SECURE_TLS_TLS_1_3_ENABLED)
     if (tls_session -> nx_secure_tls_1_3)
     {
-        /* TLS1.3 uses RSASSA-PSS instead of RSASSA-PKCS. RSASSA-PSS is not supported now. */
+        /* Select crypto methods based on the wire signature algorithm code. */
         switch ((UINT)((packet_buffer[0] << 8) + packet_buffer[1]))
         {
         case NX_SECURE_TLS_SIGNATURE_ECDSA_SHA256:
@@ -195,6 +183,15 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
             break;
         case NX_SECURE_TLS_SIGNATURE_ECDSA_SHA512:
             signature_algorithm = NX_SECURE_TLS_X509_TYPE_ECDSA_SHA_512;
+            break;
+        case 0x0804u: /* rsa_pss_rsae_sha256 */
+            signature_algorithm = NX_SECURE_TLS_X509_TYPE_RSA_SHA_256;
+            break;
+        case 0x0805u: /* rsa_pss_rsae_sha384 */
+            signature_algorithm = NX_SECURE_TLS_X509_TYPE_RSA_SHA_384;
+            break;
+        case 0x0806u: /* rsa_pss_rsae_sha512 */
+            signature_algorithm = NX_SECURE_TLS_X509_TYPE_RSA_SHA_512;
             break;
         default:
             return(NX_SECURE_TLS_UNSUPPORTED_CERT_SIGN_ALG);
@@ -248,18 +245,27 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
              NX_SECURE_MEMCPY(&handshake_hash[64], client_context, 34); /* Use case of memcpy is verified. */
          }
 
-         /* Copy in transcript hash. */
-         NX_SECURE_MEMCPY(&handshake_hash[64 + 34], transcript_hash, 32); /* Use case of memcpy is verified. */
-
-         handshake_hash_length = 130;
-
-
-         /* Generate a hash of the data we just produced. */
-         /* Use SHA-256 for now... */
+         /* hash_method is the peer's signature scheme's hash: it digests the content assembled here
+            and, for RSA-PSS, parameterizes the PSS encoding. */
          hash_method = crypto_methods -> nx_secure_x509_hash_method;
 
          metadata = tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_scratch;
          metadata_size = tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_scratch_size;
+
+         {
+         /* The transcript hash was computed with the negotiated ciphersuite's hash (RFC 8446 §4.4.3),
+            so its length comes from the ciphersuite — NOT from the signature scheme's hash, which can
+            differ (e.g. ecdsa_secp384r1_sha384 signature with the TLS_AES_128_GCM_SHA256 suite). The
+            SHA-256 fallback mirrors _nx_secure_tls_1_3_transcript_hash_save. */
+         const NX_CRYPTO_METHOD *transcript_hash_method = (tls_session -> nx_secure_tls_session_ciphersuite != NX_NULL) ?
+             tls_session -> nx_secure_tls_session_ciphersuite -> nx_secure_tls_hash :
+             tls_session -> nx_secure_tls_crypto_table -> nx_secure_tls_handshake_hash_sha256_method;
+         UINT transcript_hash_len = (UINT)(transcript_hash_method -> nx_crypto_ICV_size_in_bits >> 3);
+
+         NX_SECURE_MEMCPY(&handshake_hash[64 + 34], transcript_hash, transcript_hash_len); /* Use case of memcpy is verified. */
+
+         handshake_hash_length = 64u + 34u + transcript_hash_len;
+         }
 
 
          /* Hash the data using the chosen hash method. */
@@ -336,7 +342,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
                                                 0,
                                                 NX_NULL,
                                                 &handshake_hash[0],
-                                                sizeof(handshake_hash),
+                                                NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE,
                                                 metadata,
                                                 metadata_size,
                                                 NX_NULL,
@@ -384,7 +390,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
                                                         0,
                                                         NX_NULL,
                                                         &handshake_hash[0],
-                                                        sizeof(handshake_hash),
+                                                        NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE,
                                                         tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_scratch,
                                                         tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_sha256_metadata_size,
                                                         NX_NULL,
@@ -470,7 +476,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
                                                         0,
                                                         NX_NULL,
                                                         &handshake_hash[16],
-                                                        sizeof(handshake_hash) - 16,
+                                                        NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE - 16,
                                                         tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_scratch,
                                                         tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_sha1_metadata_size,
                                                         NX_NULL,
@@ -487,7 +493,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
 
             /* Something failed in the hash calculation. */
 #ifdef NX_SECURE_KEY_CLEAR
-            NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
             return(status);
         }
@@ -504,7 +510,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
 
 
     /* Start with a clear buffer for our decrypted signature data. */
-    NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0x0, sizeof(_nx_secure_decrypted_signature));
+    NX_SECURE_MEMSET(decrypted_signature, 0x0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 
     length = 0;
 
@@ -523,11 +529,16 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         if (tls_session -> nx_secure_tls_protocol_version == NX_SECURE_TLS_VERSION_TLS_1_2)
 #endif /* NX_SECURE_ENABLE_DTLS */
         {
-            /* Check the signature method. */
-            if (packet_buffer[0] != NX_SECURE_TLS_HASH_ALGORITHM_SHA256 ||
-                packet_buffer[1] != NX_SECURE_TLS_SIGNATURE_ALGORITHM_RSA)
+            /* Check the signature method (skipped for TLS 1.3: already validated above). */
+#if (NX_SECURE_TLS_TLS_1_3_ENABLED)
+            if (!tls_session -> nx_secure_tls_1_3)
+#endif
             {
-                return(NX_SECURE_TLS_UNKNOWN_CERT_SIG_ALGORITHM);
+                if (packet_buffer[0] != NX_SECURE_TLS_HASH_ALGORITHM_SHA256 ||
+                    packet_buffer[1] != NX_SECURE_TLS_SIGNATURE_ALGORITHM_RSA)
+                {
+                    return(NX_SECURE_TLS_UNKNOWN_CERT_SIG_ALGORITHM);
+                }
             }
 
             /* Get the length of the encrypted signature data. */
@@ -576,6 +587,18 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         /* If using RSA, the length is equal to the key size. */
         data_size = client_certificate -> nx_secure_x509_public_key.rsa_public_key.nx_secure_rsa_public_modulus_length;
 
+        /* The signature is decrypted into a buffer of a fixed size, so a modulus larger than that
+           buffer cannot be verified. Reject it rather than writing past the end of the buffer. */
+        if (data_size > NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE)
+        {
+#ifdef NX_SECURE_KEY_CLEAR
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+#endif /* NX_SECURE_KEY_CLEAR  */
+
+            /* Certificate key is too large for the signature buffer. */
+            return(NX_SECURE_TLS_INVALID_CERTIFICATE);
+        }
+
         if (public_cipher_method -> nx_crypto_init != NX_NULL)
         {
             /* Initialize the crypto method with public key. */
@@ -590,7 +613,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
             {
                 /* Something failed in setting up the public cipher. */
 #ifdef NX_SECURE_KEY_CLEAR
-                NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
+                NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                 return(status);
             }
@@ -607,8 +630,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
                                                                 received_signature,
                                                                 data_size,
                                                                 NX_NULL,
-                                                                _nx_secure_decrypted_signature,
-                                                                sizeof(_nx_secure_decrypted_signature),
+                                                                decrypted_signature,
+                                                                NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE,
                                                                 client_certificate -> nx_secure_x509_public_cipher_metadata_area,
                                                                 client_certificate -> nx_secure_x509_public_cipher_metadata_size,
                                                                 NX_NULL, NX_NULL);
@@ -617,7 +640,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
             {
                 /* Something failed in the cipher operation. */
 #ifdef NX_SECURE_KEY_CLEAR
-                NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
+                NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                 return(status);
             }
@@ -631,23 +654,47 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
             {
                 /* Something failed in the cipher operation. */
 #ifdef NX_SECURE_KEY_CLEAR
-                NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-                NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+                NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+                NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                 return(status);
             }
         }
+
+#if (NX_SECURE_TLS_TLS_1_3_ENABLED)
+        if (tls_session -> nx_secure_tls_1_3)
+        {
+            /* RSA-PSS verification for TLS 1.3 (RFC 8017 §9.1.2, RFC 8446 §4.4.3). */
+            UINT hash_len = (UINT)(hash_method -> nx_crypto_ICV_size_in_bits >> 3);
+            UINT em_bits  = (data_size << 3) - 1u; /* emBits = modBits - 1 */
+
+            status = _nx_crypto_rsa_pss_verify(
+                handshake_hash, hash_len,
+                decrypted_signature, em_bits,
+                hash_method,
+                tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_scratch,
+                tls_session -> nx_secure_tls_handshake_hash.nx_secure_tls_handshake_hash_scratch_size,
+                pss_scratch, NX_SECURE_TLS_CERTIFICATE_VERIFY_PSS_SCRATCH_SIZE);
+
+#ifdef NX_SECURE_KEY_CLEAR
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+            NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
+            NX_SECURE_MEMSET(pss_scratch, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_PSS_SCRATCH_SIZE);
+#endif /* NX_SECURE_KEY_CLEAR */
+            return((status == NX_CRYPTO_SUCCESS) ? NX_SUCCESS : (UINT)NX_SECURE_TLS_CERTIFICATE_VERIFY_FAILURE);
+        }
+#endif /* NX_SECURE_TLS_TLS_1_3_ENABLED */
 
         /* Check PKCS-1 Signature padding. The scheme is to start with the block type (0x00, 0x01 for signing)
            then pad with 0xFF bytes (for signing) followed with a single 0 byte right before the payload,
            which comes at the end of the RSA block. */
 
         /* Block type is 0x00, 0x01 for signatures */
-        if (_nx_secure_decrypted_signature[0] != 0x0 && _nx_secure_decrypted_signature[1] != 0x1)
+        if (decrypted_signature[0] != 0x0 && decrypted_signature[1] != 0x1)
         {
 #ifdef NX_SECURE_KEY_CLEAR
-            NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-            NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+            NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
             /* Unknown block type. */
             return(NX_SECURE_TLS_PADDING_CHECK_FAILED);
@@ -656,11 +703,11 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         /* Check padding. */
         for (i = 2; i < (data_size - signature_length - 1); ++i)
         {
-            if (_nx_secure_decrypted_signature[i] != (UCHAR)0xFF)
+            if (decrypted_signature[i] != (UCHAR)0xFF)
             {
 #ifdef NX_SECURE_KEY_CLEAR
-                NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-                NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+                NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+                NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                 /* Bad padding value. */
                 return(NX_SECURE_TLS_PADDING_CHECK_FAILED);
@@ -679,7 +726,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         {
             /* Get a working pointer into the padded signature buffer. All PKCS-1 encoded data
                comes at the end of the RSA encrypted block. */
-            working_ptr = &_nx_secure_decrypted_signature[data_size - signature_length];
+            working_ptr = &decrypted_signature[data_size - signature_length];
 
             /* Check the DER encoding. */
             compare_value = NX_SECURE_MEMCMP(&working_ptr[0], _NX_SECURE_OID_SHA256, 19);
@@ -701,7 +748,7 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         {
             /* Get a working pointer into the padded signature buffer. All PKCS-1 encoded data
                comes at the end of the RSA encrypted block. */
-            working_ptr = &_nx_secure_decrypted_signature[data_size - signature_length];
+            working_ptr = &decrypted_signature[data_size - signature_length];
 
             /* Now put the data into the padded buffer - must be at the end. */
             compare_value = NX_SECURE_MEMCMP(working_ptr, handshake_hash, 36);
@@ -736,8 +783,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
                    packet_buffer[1] != NX_SECURE_TLS_SIGNATURE_ALGORITHM_ECDSA)
                 {
 #ifdef NX_SECURE_KEY_CLEAR
-                    NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-                    NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+                    NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+                    NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                     return(NX_SECURE_TLS_UNKNOWN_CERT_SIG_ALGORITHM);
                 }
@@ -784,8 +831,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         {
 #ifdef NX_SECURE_KEY_CLEAR
             /* Clear secrets on errors. */
-            NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-            NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+            NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
 
             /* The remote certificate is using an unsupported curve. */
@@ -803,8 +850,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
             if (status != NX_CRYPTO_SUCCESS)
             {
 #ifdef NX_SECURE_KEY_CLEAR
-                NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-                NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+                NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+                NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                 return(status);
             }
@@ -812,8 +859,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         if (public_cipher_method -> nx_crypto_operation == NX_NULL)
         {
 #ifdef NX_SECURE_KEY_CLEAR
-            NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-            NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+            NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
             return(NX_SECURE_TLS_MISSING_CRYPTO_ROUTINE);
         }
@@ -828,8 +875,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
         if (status != NX_CRYPTO_SUCCESS)
         {
 #ifdef NX_SECURE_KEY_CLEAR
-            NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-            NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+            NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+            NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
             return(status);
         }
@@ -866,8 +913,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
             if(status != NX_CRYPTO_SUCCESS)
             {
 #ifdef NX_SECURE_KEY_CLEAR
-                NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-                NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+                NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+                NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
                 return(status);
             }
@@ -884,8 +931,8 @@ NX_SECURE_EC_PUBLIC_KEY              *ec_pubkey;
 
 
 #ifdef NX_SECURE_KEY_CLEAR
-    NX_SECURE_MEMSET(handshake_hash, 0, sizeof(handshake_hash));
-    NX_SECURE_MEMSET(_nx_secure_decrypted_signature, 0, sizeof(_nx_secure_decrypted_signature));
+    NX_SECURE_MEMSET(handshake_hash, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_HASH_SIZE);
+    NX_SECURE_MEMSET(decrypted_signature, 0, NX_SECURE_TLS_CERTIFICATE_VERIFY_SIGNATURE_SIZE);
 #endif /* NX_SECURE_KEY_CLEAR  */
 
     if (compare_value)

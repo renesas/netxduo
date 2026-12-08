@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.13 FATAL_ERROR)
 cmake_policy(SET CMP0057 NEW)
 
 project(regression_test LANGUAGES C)
@@ -13,6 +13,7 @@ set(web_test_cases
     ${SOURCE_DIR}/web_test/netx_web_head_basic_test.c
     ${SOURCE_DIR}/web_test/netx_web_post_basic_test.c
     ${SOURCE_DIR}/web_test/netx_web_put_basic_test.c
+    ${SOURCE_DIR}/web_test/netx_web_put_content_length_underflow_test.c
     ${SOURCE_DIR}/web_test/netx_web_delete_basic_test.c
     ${SOURCE_DIR}/web_test/netx_web_basic_authenticate_test.c
     ${SOURCE_DIR}/web_test/netx_web_if_modified_since_test.c
@@ -33,6 +34,7 @@ set(web_test_cases
     ${SOURCE_DIR}/web_test/netx_web_concurrent_sessions_test.c
     ${SOURCE_DIR}/web_test/netx_web_post_long_message_test.c
     ${SOURCE_DIR}/web_test/netx_web_host_field_test.c
+    ${SOURCE_DIR}/web_test/netx_web_header_boundary_test.c
     ${SOURCE_DIR}/web_test/netx_web_chunked_request_test.c
     ${SOURCE_DIR}/web_test/netx_web_chunked_request_additional_test.c
     ${SOURCE_DIR}/web_test/netx_web_chunked_response_test.c

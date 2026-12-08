@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the basic BSD RAW blocking operation.  */
 
 #include   "tx_api.h"
@@ -294,7 +305,7 @@ char mac_ip1[6];
 #endif
     test_raw_server_ipv4();
 
-    /* Now open another socket and attempt to connect to the correct remote 
+    /* Now open another socket and attempt to connect to the correct remote
        host but an unexpected port so we expect an unsuccessful connections. */
 #if 0
     sockfd = socket(AF_INET, SOCK_DGRAM, 0);

@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -33,7 +35,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_process_certificate_request          PORTABLE C      */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -63,21 +65,6 @@
 /*                                                                        */
 /*    _nx_secure_dtls_client_handshake      DTLS client state machine     */
 /*    _nx_secure_tls_client_handshake       TLS client state machine      */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  07-29-2022     Yuxin Zhou               Modified comment(s), improved */
-/*                                            buffer length verification, */
-/*                                            resulting in version 6.1.12 */
-/*  03-08-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            fixed compiler errors when  */
-/*                                            x509 is disabled,           */
-/*                                            resulting in version 6.2.1  */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_tls_process_certificate_request(NX_SECURE_TLS_SESSION *tls_session,
@@ -135,26 +122,37 @@ UINT extension_type;
         {
             tls_session -> nx_secure_tls_signature_algorithm = 0;
 
-            /* TLS1.3 uses RSASSA-PSS instead of RSASSA-PKCS. RSASSA-PSS is not supported now. */
+            /* TLS 1.3 + RSA cert: announce RSASSA-PSS (RFC 8446 §4.2.3 — PKCS#1 v1.5 is banned for
+             * CertificateVerify in TLS 1.3). The send_certificate_verify path builds the EMSA-PSS-ENCODE
+             * via _nx_crypto_rsa_pss_sign. We pick rsa_pss_rsae_sha256 unconditionally: it is the
+             * mandatory-to-implement CertificateVerify scheme (RFC 8446 §9.1), so every compliant
+             * server supports it. The match loop below still checks it against the server's
+             * advertised signature_algorithms and fails cleanly if it is absent. */
             if (local_certificate -> nx_secure_x509_public_algorithm == NX_SECURE_TLS_X509_TYPE_RSA)
             {
-                return(NX_SECURE_TLS_UNSUPPORTED_CERT_SIGN_TYPE);
+                /* expected_cert_type is deliberately not set here. TLS 1.3 dropped the
+                   certificate_types field from CertificateRequest, so it is only read on the
+                   pre-1.3 path below. */
+                expected_sign_alg = NX_SECURE_TLS_SIGNATURE_RSA_PSS_RSAE_SHA256;
             }
-
-            /* In TLS 1.3, the signing curve is constrained.  */
-            switch (local_certificate -> nx_secure_x509_private_key.ec_private_key.nx_secure_ec_named_curve)
+            else
             {
-            case NX_CRYPTO_EC_SECP256R1:
-                expected_sign_alg = NX_SECURE_TLS_SIGNATURE_ECDSA_SHA256;
-                break;
-            case NX_CRYPTO_EC_SECP384R1:
-                expected_sign_alg = NX_SECURE_TLS_SIGNATURE_ECDSA_SHA384;
-                break;
-            case NX_CRYPTO_EC_SECP521R1:
-                expected_sign_alg = NX_SECURE_TLS_SIGNATURE_ECDSA_SHA512;
-                break;
-            default:
-                return(NX_SECURE_TLS_UNSUPPORTED_CERT_SIGN_ALG);
+
+                /* In TLS 1.3, the signing curve is constrained.  */
+                switch (local_certificate -> nx_secure_x509_private_key.ec_private_key.nx_secure_ec_named_curve)
+                {
+                case NX_CRYPTO_EC_SECP256R1:
+                    expected_sign_alg = NX_SECURE_TLS_SIGNATURE_ECDSA_SHA256;
+                    break;
+                case NX_CRYPTO_EC_SECP384R1:
+                    expected_sign_alg = NX_SECURE_TLS_SIGNATURE_ECDSA_SHA384;
+                    break;
+                case NX_CRYPTO_EC_SECP521R1:
+                    expected_sign_alg = NX_SECURE_TLS_SIGNATURE_ECDSA_SHA512;
+                    break;
+                default:
+                    return(NX_SECURE_TLS_UNSUPPORTED_CERT_SIGN_ALG);
+                }
             }
         }
         else

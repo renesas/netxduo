@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This test concentrates on DTLS connections.  */
 
 #include   "nx_api.h"
@@ -164,7 +175,7 @@ ULONG current_seq;
     EXPECT_EQ(NX_FALSE, status);    
 
     /************************************************************************************/
-    /* Now check the window by setting bits - 0xFFFFFFFF is all packets seen - all 
+    /* Now check the window by setting bits - 0xFFFFFFFF is all packets seen - all
        incoming sequence numbers less than the expected should fail. */
     dtls_session.nx_secure_dtls_sliding_window = SLIDING_WINDOW_SET;
 
@@ -253,7 +264,7 @@ ULONG current_seq;
 
 
     /************************************************************************************/
-    /* Now check the window update by setting and checking sequence numbers. Clear the 
+    /* Now check the window update by setting and checking sequence numbers. Clear the
        window to start. */
     dtls_session.nx_secure_dtls_sliding_window = 0;
 

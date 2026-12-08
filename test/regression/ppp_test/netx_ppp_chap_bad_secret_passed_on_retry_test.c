@@ -1,9 +1,20 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This is a test of the NetX Duo PPP CHAP authentication protocol. ppp_1
   has a different secret than ppp_0, therefore ppp_1 who is trying
   to authenticate itself with ppp_0, needs to handle the NAK authentication failure.
   In this test, both PPP instances restart() when notified of NAK/CHAP failure. PPP1
   reloads the responder value with the correct secret and should succeed on the next
-  CHAP authentication challenge. 
+  CHAP authentication challenge.
  */
 
 #include "tx_api.h"
@@ -401,7 +412,7 @@ static void invalid_packet_handler(NX_PACKET *packet_ptr)
     /* Print out the non-PPP byte. In Windows, the string "CLIENT" will
        be sent before Windows PPP starts. Once CLIENT is received, we need
        to send "CLIENTSERVER" to establish communication. It's also possible
-       to receive modem commands here that might need some response to 
+       to receive modem commands here that might need some response to
        continue.  */
     nx_packet_release(packet_ptr);
 }

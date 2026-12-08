@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the code coverage for IPv6 functions,
  * nx_tcp_connect_cleanup.c
  * nx_tcp_disconnect_cleanup.c
@@ -429,7 +440,7 @@ UINT        address_index;
     ip_0.nx_ipv6_default_router_table[0].nx_ipv6_default_router_entry_neighbor_cache_ptr = NX_NULL;
 
 #if (NX_MAX_PHYSICAL_INTERFACES > 1)
-    /* Hit the branch 
+    /* Hit the branch
      156 [ +  + ][ +  - ]:        408 :         if ((rt_entry -> nx_ipv6_default_router_entry_flag & NX_IPV6_ROUTE_TYPE_VALID) &&
      157                 :        378 :             (rt_entry -> nx_ipv6_default_router_entry_interface_ptr == if_ptr))
      */

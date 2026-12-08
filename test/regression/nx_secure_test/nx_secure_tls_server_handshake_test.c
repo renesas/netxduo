@@ -1,3 +1,16 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+// Portions of this file were generated with AI assistance.
+
 #include   "tx_api.h"
 #include   "nx_api.h"
 #include   "nx_tcp.h"
@@ -471,6 +484,11 @@ NX_SECURE_X509_CERT remote_cert;
 NX_CRYPTO_METHOD crypto_method;
 NX_CRYPTO_METHOD test_method;
 NX_PACKET *receive_packet;
+
+    memset(&crypto_method, 0, sizeof(crypto_method));
+    memset(&test_method, 0, sizeof(test_method));
+    memset(&cert, 0, sizeof(cert));
+    memset(&remote_cert, 0, sizeof(remote_cert));
 
     /* Create a socket.  */
     /* Special window size for test. */

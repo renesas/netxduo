@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -30,7 +31,7 @@
 #endif
 
 /* If FileX is not used in this application, define this option and define the FileX services
-   declared in filex_stub.h elsewhere. 
+   declared in filex_stub.h elsewhere.
 #define      NX_FTP_NO_FILEX
 */
 
@@ -63,7 +64,7 @@ NX_CALLER_CHECKING_EXTERNS
 #define NX_FTP_CODE_CMD_OK           "200"  /* Command okay.  */
 #define NX_FTP_CODE_CONNECTION_OK    "220"  /* Connection okay.  */
 #define NX_FTP_CODE_CLOSE            "221"  /* Service closing control connection.  */
-#define NX_FTP_CODE_LOGOFF           "226"  /* Closing data connection.  */
+#define NX_FTP_CODE_CLOSING_DATA     "226"  /* Closing data connection.  */
 #define NX_FTP_CODE_LOGIN            "230"  /* User logged in, proceed.  */
 #define NX_FTP_CODE_COMPLETED        "250"  /* Requested file action okay, completed.  */
 #define NX_FTP_CODE_MADE_DIR         "257"  /* PATHNAME created.  */
@@ -81,13 +82,14 @@ NX_CALLER_CHECKING_EXTERNS
 #define NX_FTP_CODE_BAD_NAME         "553"  /* Requested action not taken, File name not allowed.  */
 
 static VOID _nx_ftp_server_number_to_ascii(UCHAR *buffer_ptr, UINT buffer_size, UINT number, UCHAR pad);
-                                   
+static VOID _nx_ftp_server_logout_client(NX_FTP_SERVER *ftp_server_ptr, NX_FTP_CLIENT_REQUEST *client_request_ptr);
+
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_ftp_server_create                              PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -122,14 +124,6 @@ static VOID _nx_ftp_server_number_to_ascii(UCHAR *buffer_ptr, UINT buffer_size, 
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nxe_ftp_server_create(NX_FTP_SERVER *ftp_server_ptr, CHAR *ftp_server_name, NX_IP *ip_ptr, FX_MEDIA *media_ptr, VOID *stack_ptr, ULONG stack_size, NX_PACKET_POOL *pool_ptr,
@@ -173,7 +167,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_create                              PORTABLE C       */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -207,14 +201,6 @@ UINT        status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_create(NX_FTP_SERVER *ftp_server_ptr, CHAR *ftp_server_name, NX_IP *ip_ptr, FX_MEDIA *media_ptr, VOID *stack_ptr, ULONG stack_size, NX_PACKET_POOL *pool_ptr,
@@ -256,7 +242,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxde_ftp_server_create                             PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -293,14 +279,6 @@ UINT status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxde_ftp_server_create(NX_FTP_SERVER *ftp_server_ptr, CHAR *ftp_server_name, NX_IP *ip_ptr, FX_MEDIA *media_ptr, VOID *stack_ptr, ULONG stack_size, NX_PACKET_POOL *pool_ptr,
             UINT (*ftp_login)(struct NX_FTP_SERVER_STRUCT *ftp_server_ptr, NXD_ADDRESS *client_ipduo_address, UINT client_port, CHAR *name, CHAR *password, CHAR *extra_info),
@@ -330,7 +308,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxd_ftp_server_create                             PORTABLE C       */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -366,14 +344,6 @@ UINT        status;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxd_ftp_server_create(NX_FTP_SERVER *ftp_server_ptr, CHAR *ftp_server_name, NX_IP *ip_ptr, FX_MEDIA *media_ptr, VOID *stack_ptr, ULONG stack_size, NX_PACKET_POOL *pool_ptr,
             UINT (*ftp_login)(struct NX_FTP_SERVER_STRUCT *ftp_server_ptr, NXD_ADDRESS *client_ipduo_address, UINT client_port, CHAR *name, CHAR *password, CHAR *extra_info),
@@ -397,7 +367,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_create_internal                     PORTABLE C       */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -441,14 +411,6 @@ UINT status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_create_internal(NX_FTP_SERVER *ftp_server_ptr, CHAR *ftp_server_name, NX_IP *ip_ptr, FX_MEDIA *media_ptr, VOID *stack_ptr, ULONG stack_size, NX_PACKET_POOL *pool_ptr,
@@ -599,7 +561,7 @@ UINT            status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_ftp_server_delete                              PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -624,14 +586,6 @@ UINT            status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nxe_ftp_server_delete(NX_FTP_SERVER *ftp_server_ptr)
@@ -660,7 +614,7 @@ UINT    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_delete                               PORTABLE C      */
-/*                                                           6.1.9        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -697,18 +651,6 @@ UINT    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            fixed the issue of clearing */
-/*                                            data socket,                */
-/*                                            resulting in version 6.1.9  */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_delete(NX_FTP_SERVER *ftp_server_ptr)
@@ -780,7 +722,7 @@ NX_FTP_CLIENT_REQUEST      *client_request_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_ftp_server_start                               PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -806,14 +748,6 @@ NX_FTP_CLIENT_REQUEST      *client_request_ptr;
 /*                                                                        */
 /*    Application Code                                                    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nxe_ftp_server_start(NX_FTP_SERVER *ftp_server_ptr)
 {
@@ -838,7 +772,7 @@ UINT    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_start                                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -866,14 +800,6 @@ UINT    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_start(NX_FTP_SERVER *ftp_server_ptr)
@@ -915,7 +841,7 @@ ULONG   events;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nxe_ftp_server_stop                                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -940,14 +866,6 @@ ULONG   events;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nxe_ftp_server_stop(NX_FTP_SERVER *ftp_server_ptr)
@@ -976,7 +894,7 @@ UINT    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_stop                                 PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1003,18 +921,6 @@ UINT    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    Application Code                                                    */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2023     Tiejun Zhou              Modified comment(s),          */
-/*                                            removed deletion of control */
-/*                                            socket,                     */
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_stop(NX_FTP_SERVER *ftp_server_ptr)
@@ -1090,7 +996,7 @@ NX_FTP_CLIENT_REQUEST      *client_request_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_response                             PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1119,14 +1025,6 @@ NX_FTP_CLIENT_REQUEST      *client_request_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX FTP Routines                                                   */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_response(NX_TCP_SOCKET *socket, NX_PACKET *packet_ptr, CHAR *reply_code, CHAR *message)
@@ -1198,7 +1096,7 @@ UINT    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_directory_response                   PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1228,14 +1126,6 @@ UINT    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    NetX FTP Routines                                                   */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_directory_response(NX_TCP_SOCKET *socket, NX_PACKET *packet_ptr, CHAR *reply_code, CHAR *message, CHAR *directory)
@@ -1369,7 +1259,7 @@ UINT    status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry                         PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1403,14 +1293,6 @@ UINT    status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    ThreadX                                                             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_thread_entry(ULONG ftp_server_address)
@@ -1508,7 +1390,7 @@ ULONG                   events;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_command_process                      PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -1565,43 +1447,11 @@ ULONG                   events;
 /*    nx_tcp_socket_transmit_configure      Configure data transer socket */
 /*    _nx_utility_uint_to_string            Convert number to string      */
 /*    _nx_ftp_server_data_socket_cleanup    Clean up data socket          */
+/*    _nx_ftp_server_logout_client          Logout the client             */
 /*                                                                        */
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry           FTP server thread             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), improved */
-/*                                            packet length verification, */
-/*                                            verified memcpy use cases,  */
-/*                                            resulting in version 6.1    */
-/*  12-31-2020     Yuxin Zhou               Modified comment(s), improved */
-/*                                            packet length verification, */
-/*                                            resulting in version 6.1.3  */
-/*  08-02-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            corrected the pad character,*/
-/*                                            resulting in version 6.1.8  */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            fixed the issue of clearing */
-/*                                            data socket and processing  */
-/*                                            disconnection event,        */
-/*                                            improved the PASV response, */
-/*                                            fixed the bug of processing */
-/*                                            STOR in passive mode,       */
-/*                                            reset the packet prepend    */
-/*                                            pointer for alignment,      */
-/*                                            resulting in version 6.1.9  */
-/*  10-31-2023     Tiejun Zhou              Modified comment(s),          */
-/*                                            fixed duplicate packet      */
-/*                                            release issue, avoided      */
-/*                                            duplicate creation for data */
-/*                                            socket, fixed data length   */
-/*                                            underflow,                  */
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_command_process(NX_FTP_SERVER *ftp_server_ptr)
@@ -1873,41 +1723,8 @@ ULONG                   block_size;
                     /* Increment the number of disconnection requests.  */
                     ftp_server_ptr -> nx_ftp_server_disconnection_requests++;
 
-                    /* Check if this client login.  */
-                    if (client_req_ptr -> nx_ftp_client_request_login)
-                    {
-
-                        /* Call the logout function.  */
-
-#ifndef NX_DISABLE_IPV4
-                        /* Does this server have an IPv4 login function? */
-                        if (ftp_server_ptr -> nx_ftp_logout_ipv4)
-                        {
-
-                            /* Call the logout which takes IPv4 address input. */
-                            (ftp_server_ptr -> nx_ftp_logout_ipv4)(ftp_server_ptr, 
-                                    client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_ip.nxd_ip_address.v4,
-                                    client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_port,
-                                    client_req_ptr -> nx_ftp_client_request_username,
-                                    client_req_ptr -> nx_ftp_client_request_password, NX_NULL);
-                        }
-#endif /* NX_DISABLE_IPV4 */
-                        if (ftp_server_ptr -> nx_ftp_logout)
-                        {
-
-                            /* Call the 'duo' logout function which takes IPv6 or IPv4 IP addresses. */
-                            (ftp_server_ptr -> nx_ftp_logout)(ftp_server_ptr, &(client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_ip),
-                                                            client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_port,
-                                                            client_req_ptr -> nx_ftp_client_request_username,
-                                                            client_req_ptr -> nx_ftp_client_request_password, NX_NULL);
-                        }
-
-                        /* Set the login as FALSE.  */
-                        client_req_ptr -> nx_ftp_client_request_login = NX_FALSE;
-                    }
-                    
-                    /* Clear authentication.  */
-                    client_req_ptr -> nx_ftp_client_request_authenticated =  NX_FALSE;
+                    /* Logout the client.  */
+                    _nx_ftp_server_logout_client(ftp_server_ptr, client_req_ptr);
 
                     /* Now send a successful response to the client.  */
                     _nx_ftp_server_response(&(client_req_ptr -> nx_ftp_client_request_control_socket), packet_ptr,
@@ -2195,7 +2012,7 @@ ULONG                   block_size;
                             /* The read command was successful!  */
                             /* Now send a successful response to the client.  */
                             _nx_ftp_server_response(&(client_req_ptr -> nx_ftp_client_request_control_socket), packet_ptr,
-                                        NX_FTP_CODE_COMPLETED, "File Sent");
+                                        NX_FTP_CODE_CLOSING_DATA, "File Sent");
                         }
                         else
                         {
@@ -3148,7 +2965,7 @@ ULONG                   block_size;
 
                             /* Now send a successful response to the client.  */
                             _nx_ftp_server_response(&(client_req_ptr -> nx_ftp_client_request_control_socket), packet_ptr,
-                                        NX_FTP_CODE_COMPLETED, "List End");
+                                        NX_FTP_CODE_CLOSING_DATA, "List End");
                         }
                         else
                         {
@@ -3619,7 +3436,7 @@ ULONG                   block_size;
 
                             /* Now send a successful response to the client.  */
                             _nx_ftp_server_response(&(client_req_ptr -> nx_ftp_client_request_control_socket), packet_ptr,
-                                        NX_FTP_CODE_COMPLETED, "List End");
+                                        NX_FTP_CODE_CLOSING_DATA, "List End");
                         }
                         else
                         {
@@ -4389,7 +4206,7 @@ ULONG                   block_size;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_connect_process                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4419,14 +4236,6 @@ ULONG                   block_size;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry           FTP server thread             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_connect_process(NX_FTP_SERVER *ftp_server_ptr)
@@ -4547,7 +4356,7 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_command_present                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4574,14 +4383,6 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*                                                                        */
 /*    NetX                                  NetX receive packet callback  */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_command_present(NX_TCP_SOCKET *control_socket_ptr)
 {
@@ -4602,7 +4403,7 @@ NX_FTP_SERVER   *server_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_connection_present                   PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4630,14 +4431,6 @@ NX_FTP_SERVER   *server_ptr;
 /*                                                                        */
 /*    NetX                                  NetX connect callback         */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_connection_present(NX_TCP_SOCKET *control_socket_ptr, UINT port)
 {
@@ -4660,7 +4453,7 @@ NX_FTP_SERVER   *server_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_data_disconnect                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4687,14 +4480,6 @@ NX_FTP_SERVER   *server_ptr;
 /*                                                                        */
 /*    NetX                                  NetX connect callback         */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_data_disconnect(NX_TCP_SOCKET *data_socket_ptr)
 {
@@ -4715,7 +4500,7 @@ NX_FTP_SERVER   *server_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_data_disconnect_process              PORTABLE C      */
-/*                                                           6.1.9        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4739,22 +4524,11 @@ NX_FTP_SERVER   *server_ptr;
 /*    fx_file_close                         Close file                    */
 /*    nx_ftp_packet_allocate                Allocate a packet             */
 /*    _nx_ftp_server_data_socket_cleanup    Clean up data socket          */
+/*    _nx_ftp_server_logout_client          Logout the client             */
 /*                                                                        */
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry           FTP server thread             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s), fixed    */
-/*                                            the issue of processing     */
-/*                                            disconnection event,        */
-/*                                            resulting in version 6.1.9  */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_data_disconnect_process(NX_FTP_SERVER *ftp_server_ptr)
@@ -4820,9 +4594,9 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 
                     /* Successful client file write.  */
 
-                    /* Now send "250" message to indicate successful file write.  */
+                    /* Send 226 (Closing data connection) response code. */
                     _nx_ftp_server_response(&(client_req_ptr -> nx_ftp_client_request_control_socket), packet_ptr,
-                                NX_FTP_CODE_COMPLETED, "File Written");
+                                NX_FTP_CODE_CLOSING_DATA, "File Written");
                 }
                 else
                 {
@@ -4846,7 +4620,7 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_data_present                         PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4873,14 +4647,6 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*                                                                        */
 /*    NetX                                  NetX connect callback         */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_data_present(NX_TCP_SOCKET *data_socket_ptr)
 {
@@ -4901,7 +4667,7 @@ NX_FTP_SERVER   *server_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_data_process                         PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -4930,14 +4696,6 @@ NX_FTP_SERVER   *server_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry           FTP server thread             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_data_process(NX_FTP_SERVER *ftp_server_ptr)
@@ -5055,7 +4813,7 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_parse_command                        PORTABLE C      */
-/*                                                           6.1.3        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5081,17 +4839,6 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_ftp_server_command_process        FTP command process           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  12-31-2020     Yuxin Zhou               Modified comment(s), improved */
-/*                                            packet length verification, */
-/*                                            resulting in version 6.1.3  */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_parse_command(NX_PACKET *packet_ptr)
@@ -5280,7 +5027,7 @@ char    *buffer_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_timeout                              PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5308,14 +5055,6 @@ char    *buffer_ptr;
 /*                                                                        */
 /*    ThreadX                               ThreadX timer callback        */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_timeout(ULONG ftp_server_address)
 {
@@ -5336,7 +5075,7 @@ NX_FTP_SERVER   *server_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_timeout_processing                   PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5365,26 +5104,11 @@ NX_FTP_SERVER   *server_ptr;
 /*    nx_tcp_server_socket_unaccept         Unaccept server connection    */
 /*    nx_tcp_socket_disconnect              Disconnect socket             */
 /*    _nx_ftp_server_data_socket_cleanup    Clean up data socket          */
+/*    _nx_ftp_server_logout_client          Logout the client             */
 /*                                                                        */
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry           FTP server thread             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            fixed the issue of clearing */
-/*                                            data socket,                */
-/*                                            resulting in version 6.1.9  */
-/*  10-31-2023     Tiejun Zhou              Modified comment(s),          */
-/*                                            fixed duplicate packet      */
-/*                                            release issue,              */
-/*                                            resulting in version 6.3.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_timeout_processing(NX_FTP_SERVER *ftp_server_ptr)
@@ -5435,6 +5159,9 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
                 /* Reset the block bytes.  */
                 client_req_ptr -> nx_ftp_client_request_block_bytes = 0;
 
+                /* Logout the client. */
+                _nx_ftp_server_logout_client(ftp_server_ptr, client_req_ptr);
+
                 /* Now disconnect the command socket.  */
                 nx_tcp_socket_disconnect(&(client_req_ptr -> nx_ftp_client_request_control_socket), NX_NO_WAIT);
 
@@ -5465,7 +5192,7 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_control_disconnect                   PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5492,14 +5219,6 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*                                                                        */
 /*    NetX                                  NetX connect callback         */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_control_disconnect(NX_TCP_SOCKET *control_socket_ptr)
 {
@@ -5520,7 +5239,7 @@ NX_FTP_SERVER   *server_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_control_disconnect_processing         PORTABLE C     */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5553,22 +5272,6 @@ NX_FTP_SERVER   *server_ptr;
 /*                                                                        */
 /*    _nx_ftp_server_thread_entry           FTP server thread             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            fixed the issue of clearing */
-/*                                            data socket,                */
-/*                                            resulting in version 6.1.9  */
-/*  10-31-2023     Tiejun Zhou              Modified comment(s),          */
-/*                                            fixed duplicate packet      */
-/*                                            release issue,              */
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_control_disconnect_processing(NX_FTP_SERVER *ftp_server_ptr)
 {
@@ -5596,9 +5299,6 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
             /* Increment the number of disconnection requests.  */
             ftp_server_ptr -> nx_ftp_server_disconnection_requests++;
 
-            /* Clear authentication.  */
-            client_req_ptr -> nx_ftp_client_request_authenticated =  NX_FALSE;
-
             /* Disable the client request activity timeout.  */
             client_req_ptr -> nx_ftp_client_request_activity_timeout =  0;
 
@@ -5616,38 +5316,8 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
             /* Reset the block bytes.  */
             client_req_ptr -> nx_ftp_client_request_block_bytes = 0;
 
-            /* Check if this client login.  */
-            if (client_req_ptr -> nx_ftp_client_request_login)
-            {
-
-                /* Call the logout function.  */
-
-#ifndef NX_DISABLE_IPV4
-                /* Does this server have an IPv4 login function? */
-                if (ftp_server_ptr -> nx_ftp_logout_ipv4)
-                {
-
-                    /* Call the logout which takes IPv4 address input. */
-                    (ftp_server_ptr -> nx_ftp_logout_ipv4)(ftp_server_ptr, 
-                                client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_ip.nxd_ip_address.v4,
-                                client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_port,
-                                client_req_ptr -> nx_ftp_client_request_username,
-                                client_req_ptr -> nx_ftp_client_request_password, NX_NULL);
-                }
-#endif /* NX_DISABLE_IPV4 */
-                if (ftp_server_ptr -> nx_ftp_logout)
-                {
-
-                    /* Call the 'duo' logout function which takes IPv6 or IPv4 IP addresses. */
-                    (ftp_server_ptr -> nx_ftp_logout)(ftp_server_ptr, &(client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_ip),
-                                                      client_req_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_port,
-                                                      client_req_ptr -> nx_ftp_client_request_username,
-                                                      client_req_ptr -> nx_ftp_client_request_password, NX_NULL);
-                }
-
-                /* Set the login as FALSE.  */
-                client_req_ptr -> nx_ftp_client_request_login = NX_FALSE;
-            }
+            /* Logout the client. */
+            _nx_ftp_server_logout_client(ftp_server_ptr, client_req_ptr);
 
             /* Now disconnect the command socket.  */
             nx_tcp_socket_disconnect(&(client_req_ptr -> nx_ftp_client_request_control_socket), NX_FTP_SERVER_TIMEOUT);
@@ -5677,7 +5347,7 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_packet_allocate                             PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5710,14 +5380,6 @@ NX_FTP_CLIENT_REQUEST   *client_req_ptr;
 /*    _nx_ftp_server_control_disconnect_processing                        */
 /*                                          Client disconnect handler     */
 /*    _nx_ftp_server_connect_process        Client Connect request handler*/
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 
@@ -5756,7 +5418,7 @@ UINT status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_utility_parse_IPv6_address                  PORTABLE C      */
-/*                                                           6.1.3        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -5792,17 +5454,6 @@ UINT status;
 /*                                                                        */
 /*    _nx_ftp_server_command_process        Parse a received FTP command  */
 /*                                                packet service          */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  12-31-2020     Yuxin Zhou               Modified comment(s), improved */
-/*                                            colons count verification,  */
-/*                                            resulting in version 6.1.3  */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_ftp_utility_parse_IPv6_address(CHAR *buffer_ptr, UINT buffer_length, NXD_ADDRESS *ipduo_address)
@@ -6022,7 +5673,7 @@ ULONG  temp;
                 while (number_consecutive_zeros_to_add)
                 {
 
-                    /* Determine where to add the 16 bits depending 
+                    /* Determine where to add the 16 bits depending
                        on odd or even number colon we're on. */
 
                     /* Are we in the middle of the current v6 ULONG?*/
@@ -6086,7 +5737,7 @@ ULONG  temp;
         return  NX_FTP_INVALID_ADDRESS;
     }
     
-    /* Is there a parsed number to apply to the last ULONG e.g. no terminating '|' 
+    /* Is there a parsed number to apply to the last ULONG e.g. no terminating '|'
        in the buffer? */
     if (temp)
     {
@@ -6109,7 +5760,7 @@ ULONG  temp;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_utility_parse_port_number                   PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6144,14 +5795,6 @@ ULONG  temp;
 /*                                                                        */
 /*    _nx_ftp_server_command_process        Parse a received FTP command  */
 /*                                                packet service          */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 
@@ -6268,7 +5911,7 @@ UINT digits = 0;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_ftp_server_utility_fill_port_number             PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6295,14 +5938,6 @@ UINT digits = 0;
 /*                                                                        */
 /*    _nx_ftp_server_command_process Processes FTP commands               */
 /*                                                                        */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_utility_fill_port_number(CHAR *buffer_ptr, UINT port_number)
@@ -6364,7 +5999,7 @@ UINT    size;
 /*  FUNCTION                                               RELEASE        */ 
 /*                                                                        */ 
 /*    _nx_ftp_server_block_size_get                       PORTABLE C      */ 
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6392,14 +6027,6 @@ UINT    size;
 /*                                                                        */ 
 /*    _nx_ftp_server_command_process        Process command               */ 
 /*                                                                        */ 
-/*  RELEASE HISTORY                                                       */ 
-/*                                                                        */ 
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 VOID  _nx_ftp_server_block_size_get(NX_FTP_SERVER *ftp_server_ptr, UINT ftp_command, CHAR *filename, ULONG *block_size)
 {
@@ -6474,7 +6101,7 @@ UINT        status;
 /*  FUNCTION                                               RELEASE        */ 
 /*                                                                        */ 
 /*    _nx_ftp_server_block_header_send                    PORTABLE C      */ 
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6501,14 +6128,6 @@ UINT        status;
 /*                                                                        */ 
 /*    _nx_ftp_server_command_process        Process command               */ 
 /*                                                                        */ 
-/*  RELEASE HISTORY                                                       */ 
-/*                                                                        */ 
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_block_header_send(NX_PACKET_POOL *pool_ptr, NX_FTP_CLIENT_REQUEST *client_request_ptr, ULONG block_size)
 {
@@ -6583,7 +6202,7 @@ UCHAR       *buffer_ptr;
 /*  FUNCTION                                               RELEASE        */ 
 /*                                                                        */ 
 /*    _nx_ftp_server_block_header_retrieve                PORTABLE C      */ 
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6609,14 +6228,6 @@ UCHAR       *buffer_ptr;
 /*                                                                        */ 
 /*   _nx_ftp_server_data_process            Process client write data     */ 
 /*                                                                        */ 
-/*  RELEASE HISTORY                                                       */ 
-/*                                                                        */ 
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_ftp_server_block_header_retrieve(NX_FTP_CLIENT_REQUEST *ftp_client_ptr, NX_PACKET *packet_ptr)
 {
@@ -6766,7 +6377,7 @@ NX_PACKET   *last_packet;
 /*  FUNCTION                                               RELEASE        */ 
 /*                                                                        */ 
 /*    _nx_ftp_server_number_to_ascii                      PORTABLE C      */ 
-/*                                                           6.1.8        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6795,20 +6406,6 @@ NX_PACKET   *last_packet;
 /*    _nx_ftp_server_command_process                                      */ 
 /*                                   Process command                      */
 /*                                                                        */ 
-/*  RELEASE HISTORY                                                       */ 
-/*                                                                        */ 
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  06-02-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            corrected the size check,   */
-/*                                            resulting in version 6.1.7  */
-/*  08-02-2021     Yuxin Zhou               Modified comment(s),          */
-/*                                            corrected the pad character,*/
-/*                                            resulting in version 6.1.8  */
-/*                                                                        */
 /**************************************************************************/
 static VOID _nx_ftp_server_number_to_ascii(UCHAR *buffer_ptr, UINT buffer_size, UINT number, UCHAR pad)
 {
@@ -6843,13 +6440,92 @@ UINT    size;
     }
 }
 
+/**************************************************************************/
+/*                                                                        */
+/*  FUNCTION                                               RELEASE        */
+/*                                                                        */
+/*    _nx_ftp_server_logout_client                        PORTABLE C      */
+/*                                                           6.4.3        */
+/*  AUTHOR                                                                */
+/*                                                                        */
+/*    Yuxin Zhou                                                           */
+/*    Valentin Batz                                                        */
+/*                                                                        */
+/*  DESCRIPTION                                                           */
+/*                                                                        */
+/*   This function logs out the client if it was previously logged in     */
+/*   and resets the authenticated flag so the next connection on this     */
+/*   socket slot must perform a fresh login.                              */
+/*                                                                        */
+/*   INPUT                                                                */
+/*                                                                        */
+/*    ftp_server_ptr                        Pointer to FTP server         */
+/*    client_request_ptr                    Pointer to FTP client         */
+/*                                                                        */
+/*  OUTPUT                                                                */
+/*                                                                        */
+/*    None                                                                */
+/*                                                                        */
+/*  CALLS                                                                 */
+/*                                                                        */
+/*    None                                                                */
+/*                                                                        */
+/*  CALLED BY                                                             */
+/*     _nx_ftp_server_control_disconnect_processing                       */
+/*                                     Disconnect processing              */
+/*     _nx_ftp_server_command_process                                     */
+/*                                     QUIT command                       */
+/*     _nx_ftp_server_timeout_processing                                  */
+/*                                     Timeout processing                 */
+/*                                                                        */
+/**************************************************************************/
+
+static VOID _nx_ftp_server_logout_client(NX_FTP_SERVER *ftp_server_ptr, NX_FTP_CLIENT_REQUEST *client_request_ptr)
+{
+    /* Check if this client login.  */
+    if (client_request_ptr -> nx_ftp_client_request_login)
+    {
+
+        /* Call the logout function.  */
+
+#ifndef NX_DISABLE_IPV4
+        /* Does this server have an IPv4 logout function? */
+        if (ftp_server_ptr -> nx_ftp_logout_ipv4)
+        {
+
+            /* Call the logout which takes IPv4 address input. */
+            (ftp_server_ptr -> nx_ftp_logout_ipv4)(ftp_server_ptr,
+                    client_request_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_ip.nxd_ip_address.v4,
+                    client_request_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_port,
+                    client_request_ptr -> nx_ftp_client_request_username,
+                    client_request_ptr -> nx_ftp_client_request_password, NX_NULL);
+        }
+#endif /* NX_DISABLE_IPV4 */
+        if (ftp_server_ptr -> nx_ftp_logout)
+        {
+
+            /* Call the 'duo' logout function which takes IPv6 or IPv4 IP addresses. */
+            (ftp_server_ptr -> nx_ftp_logout)(ftp_server_ptr, &(client_request_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_ip),
+                                            client_request_ptr -> nx_ftp_client_request_control_socket.nx_tcp_socket_connect_port,
+                                            client_request_ptr -> nx_ftp_client_request_username,
+                                            client_request_ptr -> nx_ftp_client_request_password, NX_NULL);
+        }
+
+        /* Clear the login flag.  */
+        client_request_ptr -> nx_ftp_client_request_login = NX_FALSE;
+    }
+
+    /* Always clear authenticated so the next connection on this socket slot
+       must perform a fresh USER/PASS exchange.  */
+    client_request_ptr -> nx_ftp_client_request_authenticated = NX_FALSE;
+}
 
 /**************************************************************************/ 
 /*                                                                        */ 
 /*  FUNCTION                                               RELEASE        */ 
 /*                                                                        */ 
 /*    _nx_ftp_server_data_socket_cleanup                  PORTABLE C      */ 
-/*                                                           6.1.9        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -6882,12 +6558,6 @@ UINT    size;
 /*    _nx_ftp_server_data_disconnect_process                              */
 /*                                          Disconnect data socket        */
 /*                                                                        */ 
-/*  RELEASE HISTORY                                                       */ 
-/*                                                                        */ 
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-15-2021     Yuxin Zhou               Initial Version 6.1.9         */
-/*                                                                        */
 /**************************************************************************/
 VOID _nx_ftp_server_data_socket_cleanup(NX_FTP_SERVER *ftp_server_ptr, NX_FTP_CLIENT_REQUEST *client_req_ptr)
 {

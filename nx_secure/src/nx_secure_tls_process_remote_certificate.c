@@ -1,13 +1,13 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
 
 /**************************************************************************/
@@ -31,7 +31,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_tls_process_remote_certificate           PORTABLE C      */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -71,29 +71,6 @@
 /*    _nx_secure_tls_client_handshake       TLS client state machine      */
 /*    _nx_secure_tls_server_handshake       TLS server state machine      */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            verified memcpy use cases,  */
-/*                                            fixed certificate buffer    */
-/*                                            allocation,                 */
-/*                                            resulting in version 6.1    */
-/*  04-02-2021     Timothy Stapko           Modified comment(s),          */
-/*                                            updated X.509 return value, */
-/*                                            resulting in version 6.1.6  */
-/*  04-25-2022     Timothy Stapko           Modified comment(s),          */
-/*                                            removed unnecessary code,   */
-/*                                            resulting in version 6.1.11 */
-/*  03-08-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            fixed compiler errors when  */
-/*                                            x509 is disabled,           */
-/*                                            initialized metadata for    */
-/*                                            remote certificate,         */
-/*                                            resulting in version 6.2.1  */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_tls_process_remote_certificate(NX_SECURE_TLS_SESSION *tls_session,
                                                UCHAR *packet_buffer, UINT message_length,
@@ -110,6 +87,7 @@ UINT                 endpoint_length;
 UINT                 bytes_processed;
 #if (NX_SECURE_TLS_TLS_1_3_ENABLED)
 UINT                 extensions_length;
+UINT                 context_length;
 #endif
 UCHAR               *cert_buffer;
 ULONG                cert_buf_size;
@@ -131,14 +109,14 @@ ULONG                cert_buf_size;
 
     /* At this point, the packet buffer is filled with a TLS record. We can use the remainder of
         the buffer to hold certificate structures for parsing. The remote certificates will
-        remain in the packet buffer and only the X.509 parsing structure (NX_SECURE_X509_CERT) 
+        remain in the packet buffer and only the X.509 parsing structure (NX_SECURE_X509_CERT)
         will be allocated. See _nx_secure_tls_process_remote_certificate for more info. */
     /* Typical layout of packet buffer and certificate buffer. Cert buffer allocates top-down, X.509 parsing structures
         are allocated and used only until the certificate chain verification step. After that, the remote certs are cleared
         and then the endpoint certificate is copied into the cert buffer (only the endpoint) for later use. The packet buffer
         following this function (on success) should have the following layout (assuming no user-allocated certs):
-        |                      Packet buffer                     |    Certificate buffer    | 
-        |<-----------data------------------>|-->  free space  <--| Endpoint Cert 1 | X.509  | 
+        |                      Packet buffer                     |    Certificate buffer    |
+        |<-----------data------------------>|-->  free space  <--| Endpoint Cert 1 | X.509  |
     */
 
     if (data_length > tls_session -> nx_secure_tls_packet_buffer_size)
@@ -162,13 +140,38 @@ ULONG                cert_buf_size;
            the beginning of the handshake record. If the first byte is non-zero
            it means the following bytes (length given as the value of that byte)
            should be the context. */
-        packet_buffer++;
-        message_length--;
-      
+
+        /* RFC 8446, section 4.4.2: certificate_request_context is a one-byte
+           length followed by that many bytes. Require the length byte to be
+           present before reading it: message_length is unsigned, so decrementing
+           a zero-length message wrapped it to its maximum and left every bounds
+           check below unable to fail. */
+        if (message_length < 1)
+        {
+            return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+        }
+
+        context_length = (UINT)packet_buffer[0];
+
+        /* Require the context itself to be present as well. The length byte was
+           previously skipped on its own, which left the parser misaligned by the
+           size of the context whenever one was actually supplied. */
+        if (message_length < (1u + context_length))
+        {
+            return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+        }
+
+        packet_buffer += 1u + context_length;
+        message_length -= 1u + context_length;
     }
 #endif
-      
-     
+
+    /* The certificate list length that follows is three bytes. */
+    if (message_length < 3u)
+    {
+        return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+    }
+
     /* Extract the certificate(s) from the incoming data, starting with. */
     total_length = (UINT)((packet_buffer[0] << 16) + (packet_buffer[1] << 8) + packet_buffer[2]);
     length = length + 3;
@@ -203,7 +206,7 @@ ULONG                cert_buf_size;
         status = _nx_secure_x509_free_certificate_get(&tls_session -> nx_secure_tls_credentials.nx_secure_tls_certificate_store,
                                                       &certificate);
 
-        /* If there are no free certificates, attempt to allocate from the packet reassembly buffer 
+        /* If there are no free certificates, attempt to allocate from the packet reassembly buffer
            (the certificate buffer is carved from the packet buffer in nx_secure_tls_process_record). */
         if (status != NX_SUCCESS)
         {
@@ -219,7 +222,7 @@ ULONG                cert_buf_size;
             certificate = (NX_SECURE_X509_CERT*)(&cert_buffer[cert_buf_size]);
             NX_SECURE_MEMSET(certificate, 0, sizeof(NX_SECURE_X509_CERT));
 
-            /* Point structure to certificate being parsed. Note that the certificate 
+            /* Point structure to certificate being parsed. Note that the certificate
                structure points directly into the packet buffer where the certificate
                is located - this certificate structure must NOT be used outside this function. */
             certificate -> nx_secure_x509_certificate_raw_data_length = cert_length;
@@ -267,14 +270,44 @@ ULONG                cert_buf_size;
         /* Check for TLS 1.3 extensions following each certificate. */
         if(tls_session->nx_secure_tls_1_3)
         {
+            /* The two-byte extensions length has to be inside the message before
+               it can be read. */
+            if ((length + 2u) > message_length)
+            {
+                return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+            }
+
             extensions_length = (UINT)((packet_buffer[length] << 8) + packet_buffer[length + 1]);
 
             /* Add extensions length bytes. */
             length += 2;
-            
+
+            /* This entry occupies three length bytes, the certificate, the two
+               extensions length bytes and the extensions themselves, and all of
+               that has to fit in what is left of the certificate list. Without
+               this check the subtraction below wraps, because total_length is
+               unsigned: every later bounds test then compares a three-byte field
+               against a value near its maximum and cannot fail, and the loop
+               continues with a cursor advanced by a length nothing has bounded.
+
+               The subtraction of the certificate itself is safe: the check
+               against total_length earlier in this loop has already established
+               that 3 + cert_length fits. */
+            if ((2u + extensions_length) > (total_length - (3u + cert_length)))
+            {
+                return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+            }
+
+            /* The extensions have to be inside the message as well, since the
+               cursor is about to move past them. */
+            if ((length + extensions_length) > message_length)
+            {
+                return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+            }
+
             /* Add extensions length to offset. */
             length += extensions_length;
-            
+
             /* Adjust the total length with our extension data. */
             total_length -= (2 + extensions_length);
         }
@@ -332,7 +365,7 @@ ULONG                cert_buf_size;
         make a copy and save it for later use. */
     if(!certificate -> nx_secure_x509_user_allocated_cert)
     { 
-        /* Free all certificates that we added to the packet buffer. Do this before the 
+        /* Free all certificates that we added to the packet buffer. Do this before the
            call to nx_secure_x509_free_certificate_get so that if there are user-allocated
            certificates the endpoint is put into one of them. */
         status = _nx_secure_tls_remote_certificate_free_all(tls_session);
@@ -350,7 +383,7 @@ ULONG                cert_buf_size;
         status = _nx_secure_x509_free_certificate_get(&tls_session -> nx_secure_tls_credentials.nx_secure_tls_certificate_store,
                                                     &certificate);
 
-        /* If there are no free certificates, attempt to allocate from the packet reassembly buffer 
+        /* If there are no free certificates, attempt to allocate from the packet reassembly buffer
             (the certificate buffer is carved from the packet buffer in nx_secure_tls_process_record). */
         if (status != NX_SUCCESS)
         {

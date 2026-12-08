@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* Test processing of NA with same target address after DAD. */
 
 #include    "nx_api.h"   
@@ -23,7 +34,7 @@ static VOID    thread_0_entry(ULONG thread_input);
 extern VOID    test_control_return(UINT status);       
 extern VOID    _nx_ram_network_driver_1500(struct NX_IP_DRIVER_STRUCT *driver_req);
 
-/* NA packet. 
+/* NA packet.
  * target Address: FE80::211:22FF:FE33:4456  */
 static char na_pkt[86] = {
 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x11, /* ........ */

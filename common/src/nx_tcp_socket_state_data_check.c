@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -37,7 +38,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcp_socket_state_data_trim                      PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -64,17 +65,6 @@
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_tcp_socket_state_data_check       Process TCP packet for socket */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  10-31-2022     Wenhui Xie               Modified comment(s), and      */
-/*                                            supported HTTP Proxy,       */
-/*                                            resulting in version 6.2.0  */
 /*                                                                        */
 /**************************************************************************/
 VOID _nx_tcp_socket_state_data_trim(NX_PACKET *packet_ptr, ULONG amount)
@@ -143,7 +133,7 @@ NX_PACKET *work_ptr;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcp_socket_state_data_trim_front                PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -170,15 +160,6 @@ NX_PACKET *work_ptr;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_tcp_socket_state_data_check       Process TCP packet for socket */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s), and      */
-/*                                            verified memmove use cases, */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 VOID _nx_tcp_socket_state_data_trim_front(NX_PACKET *packet_ptr, ULONG amount)
@@ -282,7 +263,7 @@ ULONG      work_length;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_tcp_socket_state_data_check                     PORTABLE C      */
-/*                                                           6.3.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -316,27 +297,6 @@ ULONG      work_length;
 /*                                                                        */
 /*    _nx_tcp_socket_packet_process         Process TCP packet for socket */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  08-02-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            supported TCP/IP offload,   */
-/*                                            resulting in version 6.1.8  */
-/*  01-31-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed unsigned integers     */
-/*                                            comparison,                 */
-/*                                            resulting in version 6.1.10 */
-/*  10-31-2022     Wenhui Xie               Modified comment(s), and      */
-/*                                            supported HTTP Proxy,       */
-/*                                            resulting in version 6.2.0  */
-/*  10-31-2023     Bo Chen                 Modified comment(s), corrected */
-/*                                            the acked packet count,     */
-/*                                            resulting in version 6.3.0  */
-/*                                                                        */
 /**************************************************************************/
 UINT  _nx_tcp_socket_state_data_check(NX_TCP_SOCKET *socket_ptr, NX_PACKET *packet_ptr)
 {
@@ -355,6 +315,7 @@ ULONG          search_begin_sequence;
 ULONG          search_end_sequence;
 ULONG          original_rx_sequence;
 ULONG          trim_data_length;
+ULONG          urgent_pointer;
 TX_THREAD     *thread_ptr;
 ULONG          acked_packets = 0;
 UINT           need_ack = NX_FALSE;
@@ -412,6 +373,26 @@ NX_IP         *ip_ptr;
 
             /* Trim the data that exceed the receive window.  */
             _nx_tcp_socket_state_data_trim_front(packet_ptr, trim_data_length);
+
+            /* Keep the urgent pointer relative to the first remaining sequence number.  If
+               the urgent byte was in the discarded prefix, clear the pointer so a callback
+               cannot identify a different byte in the retained payload as urgent.  */
+            if (tcp_header_ptr -> nx_tcp_header_word_3 & NX_TCP_URG_BIT)
+            {
+                urgent_pointer =  tcp_header_ptr -> nx_tcp_header_word_4 & NX_LOWER_16_MASK;
+
+                if (urgent_pointer > trim_data_length)
+                {
+                    urgent_pointer -= trim_data_length;
+                }
+                else
+                {
+                    urgent_pointer =  0;
+                }
+
+                tcp_header_ptr -> nx_tcp_header_word_4 =
+                    (tcp_header_ptr -> nx_tcp_header_word_4 & ~NX_LOWER_16_MASK) | urgent_pointer;
+            }
 
             /* Fix the sequence of this packet. */
             tcp_header_ptr -> nx_tcp_sequence_number += trim_data_length;
@@ -913,6 +894,16 @@ NX_IP         *ip_ptr;
         do
         {
 
+#ifdef NX_ENABLE_LOW_WATERMARK
+            /* The tail is released below, so it must never be acknowledged. The
+               packet count check at the end of this loop misses the tail when the
+               pool watermark triggered the drop or a superset packet shrank the queue.  */
+            if (drop_packet && (search_ptr == socket_ptr -> nx_tcp_socket_receive_queue_tail))
+            {
+                break;
+            }
+#endif /* NX_ENABLE_LOW_WATERMARK */
+
             /* Setup a pointer to header of this packet in the sent list.  */
             /*lint -e{927} -e{826} suppress cast of pointer to pointer, since it is necessary  */
             search_header_ptr =  (NX_TCP_HEADER *)search_ptr -> nx_packet_prepend_ptr;
@@ -1047,7 +1038,13 @@ NX_IP         *ip_ptr;
 #endif
 
     /* Check if the rx sequence number has been updated.  */
-    if (original_rx_sequence != socket_ptr -> nx_tcp_socket_rx_sequence)
+    if ((original_rx_sequence != socket_ptr -> nx_tcp_socket_rx_sequence)
+#ifdef NX_ENABLE_LOW_WATERMARK
+        /* A drop already set the window from the advanced rx_sequence.
+           Subtracting the advance again would wrap the ULONG window.  */
+        && (drop_packet == NX_FALSE)
+#endif /* NX_ENABLE_LOW_WATERMARK */
+       )
     {
 
         /* Decrease the receive window size since rx_sequence is updated.  */
@@ -1239,4 +1236,3 @@ NX_IP         *ip_ptr;
     /* Return true since the packet was queued.  */
     return(NX_TRUE);
 }
-

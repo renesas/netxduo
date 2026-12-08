@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on overlapping TCP data packets.  */
 
 #include   "tx_api.h"
@@ -168,7 +179,7 @@ ULONG      bytes_available;
 
     /* Fill in the packet with data.   */
 
-    /* Packet 1 contains bytes 60 - 79 
+    /* Packet 1 contains bytes 60 - 79
        Packet 2 contains bytes 20 - 39
        Packet 3 contains bytes 40 - 59
        packet 4 contains bytes  0 - 29   */

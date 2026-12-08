@@ -1,8 +1,19 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 6.24 If RECEIVE call arrives on CLOSE-WAIT state and there is no data awaiting delivery, TCP MUST respond error: connection closing to the application.  */
 
 /* Procedure
    1. Connection.
-   2. Server calls disconnect command and sends a FIN packet.  
+   2. Server calls disconnect command and sends a FIN packet.
    3. Client replies the FIN packet and becomes CLOSE_WAIT state.
    4. Client calls receive command and checks the status is NX_NOT_CONNECTED.  */
 

@@ -1,5 +1,16 @@
-/* This NetX test concentrates on the basic TCP Keepalive operation.  
-   keepalive expiration time is 60s, 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* This NetX test concentrates on the basic TCP Keepalive operation.
+   keepalive expiration time is 60s,
    After initial expiration, retry every 10s,
    Retry a maximum of 10 tims.  */
 

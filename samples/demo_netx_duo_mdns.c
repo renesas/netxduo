@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This is a small demo of NetX Duo mDNS/DNS-SD on the high-performance NetX Duo TCP/IP stack.  */
 
 
@@ -577,8 +588,8 @@ UINT     i = 200;
 UINT     j = 0;
 #endif /* NX_MDNS_DISABLE_CLIENT  */
 #ifndef NX_MDNS_DISABLE_CLIENT
-ULONG    service_mask = 0x00000000;     /* Set the service mask to select service types it wishes to monitor. 
-                                           A list of services being monitored ar hard-coded 
+ULONG    service_mask = 0x00000000;     /* Set the service mask to select service types it wishes to monitor.
+                                           A list of services being monitored ar hard-coded
                                            in the table nx_mdns_service_types in nxd_mdns.c.  */
 #endif /* NX_MDNS_DISABLE_CLIENT  */
 

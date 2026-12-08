@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -34,7 +36,7 @@ static UCHAR _nx_secure_client_padded_pre_master[600];
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_process_client_key_exchange               PORTABLE C     */
-/*                                                           6.2.1        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yanwu Cai, Microsoft Corporation                                    */
@@ -81,16 +83,6 @@ static UCHAR _nx_secure_client_padded_pre_master[600];
 /*    _nx_secure_tls_process_client_key_exchange                          */
 /*                                          Process ClientKeyExchange     */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Yanwu Cai                Initial Version 6.2.0         */
-/*  03-08-2023     Yanwu Cai                Modified comment(s),          */
-/*                                            fixed compiler errors when  */
-/*                                            x509 is disabled,           */
-/*                                            resulting in version 6.2.1  */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_process_client_key_exchange(const NX_SECURE_TLS_CIPHERSUITE_INFO *ciphersuite, USHORT protocol_version,
                                             UCHAR *packet_buffer, UINT message_length, USHORT *received_remote_credentials,
@@ -103,6 +95,10 @@ UINT _nx_secure_process_client_key_exchange(const NX_SECURE_TLS_CIPHERSUITE_INFO
 USHORT                              length;
 #endif
 UINT                                status = NX_SECURE_TLS_UNEXPECTED_MESSAGE;
+#ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES
+UINT                                psk_identity_length;
+UINT                                generate_psk_secret;
+#endif
 #if defined(NX_SECURE_ENABLE_ECJPAKE_CIPHERSUITE) || !defined(NX_SECURE_DISABLE_X509)
 const NX_CRYPTO_METHOD             *public_cipher_method;
 #endif
@@ -186,7 +182,36 @@ UINT                                private_key_length;
 
 #ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES
         /* Check for PSK ciphersuites and generate the pre-master-secret. */
+        generate_psk_secret = NX_FALSE;
         if (ciphersuite -> nx_secure_tls_public_auth -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_PSK)
+        {
+            if (message_length < 2)
+            {
+                return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+            }
+
+            psk_identity_length = (UINT)((packet_buffer[0] << 8) | packet_buffer[1]);
+            if ((psk_identity_length > NX_SECURE_TLS_MAX_PSK_ID_SIZE) ||
+                ((psk_identity_length + 2u) > message_length))
+            {
+                return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+            }
+
+            NX_SECURE_MEMCPY(tls_credentials -> nx_secure_tls_remote_psk_id, &packet_buffer[2], psk_identity_length); /* Use case of memcpy is verified. */
+            tls_credentials -> nx_secure_tls_remote_psk_id_size = psk_identity_length;
+            packet_buffer = &packet_buffer[2 + psk_identity_length];
+            message_length -= psk_identity_length + 2u;
+            generate_psk_secret = NX_TRUE;
+
+#if defined(NX_SECURE_ENABLE_ECC_CIPHERSUITE) && !defined(NX_SECURE_DISABLE_X509)
+            if (ciphersuite -> nx_secure_tls_public_cipher -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_ECDHE)
+            {
+                generate_psk_secret = NX_FALSE;
+            }
+#endif
+        }
+
+        if (generate_psk_secret == NX_TRUE)
         {
             status = _nx_secure_generate_premaster_secret(ciphersuite, protocol_version, tls_key_material, tls_credentials,
                                                           NX_SECURE_TLS_SESSION_TYPE_SERVER, received_remote_credentials,
@@ -203,6 +228,11 @@ UINT                                private_key_length;
         if (ciphersuite -> nx_secure_tls_public_cipher -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_ECDH ||
             ciphersuite -> nx_secure_tls_public_cipher -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_ECDHE)
         {
+            if (message_length < 1)
+            {
+                return(NX_SECURE_TLS_INCORRECT_MESSAGE_LENGTH);
+            }
+
             length = packet_buffer[0];
 
             if ((UINT)length + 1 > message_length)
@@ -344,6 +374,20 @@ UINT                                private_key_length;
                     return(status);
                 }
             }
+
+#ifdef NX_SECURE_ENABLE_PSK_CIPHERSUITES
+            if ((ciphersuite -> nx_secure_tls_public_auth -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_PSK) &&
+                (ciphersuite -> nx_secure_tls_public_cipher -> nx_crypto_algorithm == NX_CRYPTO_KEY_EXCHANGE_ECDHE))
+            {
+                status = _nx_secure_generate_premaster_secret(ciphersuite, protocol_version, tls_key_material, tls_credentials,
+                                                              NX_SECURE_TLS_SESSION_TYPE_SERVER, received_remote_credentials,
+                                                              public_cipher_metadata, public_cipher_metadata_size, tls_ecc_curves);
+                if (status != NX_SUCCESS)
+                {
+                    return(status);
+                }
+            }
+#endif
         }
         else
 #endif /* NX_SECURE_ENABLE_ECC_CIPHERSUITE && !NX_SECURE_DISABLE_X509 */
@@ -589,4 +633,3 @@ UINT                                private_key_length;
 
     return(status);
 }
-

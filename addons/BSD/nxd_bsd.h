@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 /**************************************************************************/
 /**************************************************************************/
@@ -25,7 +26,7 @@
 /*  BSD DEFINITIONS                                        RELEASE        */
 /*                                                                        */
 /*    nxd_bsd.h                                           PORTABLE C      */
-/*                                                           6.4.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -35,29 +36,6 @@
 /*    This file defines the constants, structures, etc... needed to       */
 /*    implement the BSD 4.3 Socket API Compatible Interface to NetX Duo.  */
 /*                                                                        */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  03-02-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            fixed compiler warnings,    */
-/*                                            resulting in version 6.1.5  */
-/*  10-15-2021     Yuxin Zhou               Modified comment(s), and      */
-/*                                            defined IP protocols for    */
-/*                                            ICMP, IGMP and ICMPv6,      */
-/*                                            resulting in version 6.1.9  */
-/*  10-31-2023     Chaoqiong Xiao           Modified comment(s), and      */
-/*                                            added option to enable      */
-/*                                            native APIs with prefix,    */
-/*                                            resulting in version 6.3.0  */
-/*  12-31-2023     Yanwu Cai                Modified comment(s), and      */
-/*                                            added support of recvmsg,   */
-/*                                            added nx_link to raw socket,*/
-/*                                            resulting in version 6.4.0  */
 /*                                                                        */
 /**************************************************************************/
 
@@ -75,7 +53,7 @@ extern   "C" {
 #endif
 
 #ifndef __CCRX__
-#include "time.h"
+#include <time.h>
 #endif /* __CCRX__ */
 
 /* Bring in the necessary NetX include file.  */
@@ -261,6 +239,7 @@ extern   "C" {
 #define nx_bsd_inet_ntop        inet_ntop
 #define nx_bsd_listen           listen
 #define nx_bsd_recvfrom         recvfrom
+#define nx_bsd_recvfromto       recvfromto
 #define nx_bsd_recv             recv
 #define nx_bsd_recvmsg          recvmsg
 #define nx_bsd_sendto           sendto
@@ -313,6 +292,7 @@ extern   "C" {
 #define IPPROTO_RAW                         255                     /* Raw Socket                                                          */
 
 /* Define supported flags for 'send' and 'recv'. */
+#define MSG_OOB                             0x01                    /* Out-of-band data      */
 #define MSG_PEEK                            0x02                    /* Peek incoming message */
 #define MSG_DONTWAIT                        0x40                    /* Nonblocking IO        */
 
@@ -323,6 +303,7 @@ extern   "C" {
 #define     AF_INET                         2                       /* IPv4 socket (UDP, TCP, etc)                                          */
 #define     AF_INET6                        3                       /* IPv6 socket (UDP, TCP, etc)                                          */
 #define     AF_PACKET                       4                       /* Raw Packet type (Link Layer packets)                                 */
+#define     AF_MAX                          AF_PACKET
 
 /* Protocol families, same as address families.  */
 #define     PF_INET                         AF_INET
@@ -593,6 +574,8 @@ extern   "C" {
 
 /*  This second set of socket options take the socket level (category) IPPROTO_IP. */
 
+#define IP_TOS              25 /* Type Of Service */
+#define IP_TTL              26 /* Specify the TTL value. */
 #define IP_MULTICAST_IF     27 /* Specify outgoing multicast interface */
 #define IP_MULTICAST_TTL    28 /* Specify the TTL value to use for outgoing multicast packet. */
 #define IP_MULTICAST_LOOP   29 /* Whether or not receive the outgoing multicast packet, loopbacloopbackk mode. */
@@ -708,6 +691,9 @@ typedef struct FD_SET_STRUCT                /* The select socket array manager. 
 typedef struct NX_BSD_SOCKET_SUSPEND_STRUCT
 {
     ULONG               nx_bsd_socket_suspend_actual_flags;
+    nx_bsd_fd_set       nx_bsd_socket_suspend_read_request_fd_set;
+    nx_bsd_fd_set       nx_bsd_socket_suspend_write_request_fd_set;
+    nx_bsd_fd_set       nx_bsd_socket_suspend_exception_request_fd_set;
     nx_bsd_fd_set       nx_bsd_socket_suspend_read_fd_set;
     nx_bsd_fd_set       nx_bsd_socket_suspend_write_fd_set;
     nx_bsd_fd_set       nx_bsd_socket_suspend_exception_fd_set;
@@ -924,6 +910,16 @@ struct nx_bsd_pollfd
 #define NX_BSD_IPV6_ADDR_PER_HOST 2
 #endif /* NX_BSD_IPV6_ADDR_PER_HOST */
 
+/* Defines the depth of the per socket out-of-band (TCP urgent) data queue.  POSIX only
+   guarantees a single OOB byte per socket, which is the default. */
+#ifndef NX_BSD_SOCKET_OOB_QUEUE_SIZE
+#define NX_BSD_SOCKET_OOB_QUEUE_SIZE 1
+#endif /* NX_BSD_SOCKET_OOB_QUEUE_SIZE */
+
+#if ((NX_BSD_SOCKET_OOB_QUEUE_SIZE < 1) || (NX_BSD_SOCKET_OOB_QUEUE_SIZE > 255))
+#error "NX_BSD_SOCKET_OOB_QUEUE_SIZE must be between 1 and 255"
+#endif
+
 /* Define the BSD socket status bits. */
 #define NX_BSD_SOCKET_CONNECTION_INPROGRESS      1
 #define NX_BSD_SOCKET_ERROR                      (1 << 1)
@@ -941,6 +937,11 @@ struct nx_bsd_pollfd
 #define NX_BSD_SOCKET_ACCEPTING                  (1 << 12)
 #define NX_BSD_SOCKET_CONNECTION_REQUEST         (1 << 13)
 #define NX_BSD_SOCKET_DISCONNECTION_REQUEST      (1 << 14)
+/* An urgent byte has been signalled to the application but not yet acknowledged.  This is
+   the exceptfds source of truth for select(). */
+#define NX_BSD_SOCKET_OOB_MARK                   (1 << 15)
+/* nx_bsd_socket_oob_sequence holds the sequence number of an already processed urgent byte. */
+#define NX_BSD_SOCKET_OOB_SEQUENCE_VALID         (1 << 16)
 
 /* Define the BSD socket options bits. */
 #define NX_BSD_SOCKET_ENABLE_RAW_SOCKET             1
@@ -980,6 +981,8 @@ typedef struct NX_BSD_SOCKET_STRUCT
     INT                 nx_bsd_option_linger_time;
     UINT                nx_bsd_option_linger_time_closed;
     UINT                nx_bsd_option_linger_start_close;
+    struct nx_bsd_linger
+                        nx_bsd_option_linger;
     UINT                nx_bsd_socket_time_wait_remaining;
     ULONG               nx_bsd_option_receive_timeout;
     ULONG               nx_bsd_option_send_timeout;
@@ -994,6 +997,18 @@ typedef struct NX_BSD_SOCKET_STRUCT
                         *nx_bsd_socket_previous;
 
     INT                 nx_bsd_socket_id;
+
+    /* Out-of-band (TCP urgent) data queue. */
+    UCHAR               nx_bsd_socket_oob_queue[NX_BSD_SOCKET_OOB_QUEUE_SIZE];
+    UCHAR               nx_bsd_socket_oob_read_index;
+    UCHAR               nx_bsd_socket_oob_write_index;
+    UCHAR               nx_bsd_socket_oob_count;
+
+    /* Sequence number of the urgent byte last handed to the queue.  Several segments may
+       carry the URG bit for the same urgent byte, so the sequence number is what keeps the
+       byte from being queued twice. */
+    ULONG               nx_bsd_socket_oob_sequence;
+
 #ifdef NX_BSD_RAW_PPPOE_SUPPORT
     UINT                nx_bsd_socket_create_id;
 #endif /* NX_BSD_RAW_PPPOE_SUPPORT */
@@ -1029,9 +1044,10 @@ VOID nx_bsd_raw_receive_notify(NX_IP *ip_ptr, UINT bsd_socket_index);
 #endif
 UINT nx_bsd_socket_set_inherited_settings(UINT master_sock_id, UINT secondary_sock_id);
 INT  nx_bsd_recvfrom(INT sockID, CHAR *buffer, INT buffersize, INT flags,struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen);
+INT  nx_bsd_recvfromto(INT sockID, CHAR *rcvBuffer, INT bufferLength, INT flags, struct nx_bsd_sockaddr *fromAddr, INT *fromAddrLen, struct nx_bsd_sockaddr *toAddr, INT *toAddrLen);
 INT  nx_bsd_recv(INT sockID, VOID *rcvBuffer, INT bufferLength, INT flags);
 INT  nx_bsd_recvmsg(INT sockID, struct nx_bsd_msghdr *msg, INT flags);
-INT  nx_bsd_sendto(INT sockID, CHAR *msg, INT msgLength, INT flags, struct nx_bsd_sockaddr *destAddr, INT destAddrLen);
+INT  nx_bsd_sendto(INT sockID, CHAR *msg, INT msgLength, INT flags, const struct nx_bsd_sockaddr *destAddr, INT destAddrLen);
 INT  nx_bsd_send(INT sockID, const CHAR *msg, INT msgLength, INT flags);
 INT  nx_bsd_select(INT nfds, nx_bsd_fd_set *readfds, nx_bsd_fd_set *writefds, nx_bsd_fd_set *exceptfds, struct nx_bsd_timeval *timeout);
 INT  nx_bsd_soc_close( INT sockID);
@@ -1106,4 +1122,3 @@ extern VOID (*_nx_driver_hardware_packet_received_callback)(NX_PACKET *packet_pt
 #endif
 
 #endif  /* NXD_BSD_H */
-

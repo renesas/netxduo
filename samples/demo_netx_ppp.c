@@ -1,5 +1,16 @@
-/* This is a small demo of the high-performance NetX TCP/IP stack using PPP.  
-   This demo concentrates on UDP packet sending and receiving using PPP on a 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* This is a small demo of the high-performance NetX TCP/IP stack using PPP.
+   This demo concentrates on UDP packet sending and receiving using PPP on a
    simulated serial link.  */
 
 #include "tx_api.h"
@@ -341,7 +352,7 @@ void invalid_packet_handler(NX_PACKET *packet_ptr)
     /* Print out the non-PPP byte. In Windows, the string "CLIENT" will
        be sent before Windows PPP starts. Once CLIENT is received, we need
        to send "CLIENTSERVER" to establish communication. It's also possible
-       to receive modem commands here that might need some response to 
+       to receive modem commands here that might need some response to
        continue.  */
     nx_packet_release(packet_ptr);
 }

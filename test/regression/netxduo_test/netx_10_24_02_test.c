@@ -1,8 +1,19 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 10.24 TCP, in CLOSE-WAIT, CLOSING or LAST-ACK state, MUST not change state after receiving a FIN.  */
 /*This is 10.24_02 in CLOSING state*/
 
 /*  Procedure
-    1.Connection successfully  
+    1.Connection successfully
     2.Disconnect the Server socket.
     3.Drop the FIN packet sent form the Sever to the Client.
     4.Disconnect the Client socket.

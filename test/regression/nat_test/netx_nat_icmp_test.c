@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 
 /* This NetX test concentrates on the ICMP ping operation.  */
 
@@ -60,7 +71,7 @@ NX_PACKET_POOL                      nat_packet_pool;
 #define NX_NAT_EXTERNAL_GATEWAY         (IP_ADDRESS(192, 168, 0, 1))    
 #define NX_NAT_EXTERNAL_NETMASK         (IP_ADDRESS(255, 255, 255, 0))  
 
-/* Create NAT structures for preloading NAT tables with static 
+/* Create NAT structures for preloading NAT tables with static
    entries for local server hosts. */
 NX_NAT_TRANSLATION_ENTRY            server_inbound_entry_icmp;
 

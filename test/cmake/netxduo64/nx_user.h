@@ -1,13 +1,14 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -26,7 +27,7 @@
 /*  PORT SPECIFIC C INFORMATION                            RELEASE        */
 /*                                                                        */
 /*    nx_user.h                                           PORTABLE C      */
-/*                                                           6.0          */
+/*                                                           6.4.3        */
 /*                                                                        */
 /*  AUTHOR                                                                */
 /*                                                                        */
@@ -40,16 +41,19 @@
 /*    Note that all the defines in this file may also be made on the      */
 /*    command line when building NetX library and application objects.    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*                                                                        */
 /**************************************************************************/
 
 #ifndef NX_USER_H
 #define NX_USER_H
+
+/* On the Win64 simulation port the timer fires at 1ms per tick, making the
+   simulation run 10x faster than wall clock.  NX_PATH_MTU_INCREASE_WAIT_INTERVAL
+   defaults to 600 seconds (60 000 ticks), which at 1ms/tick would equal 60 real
+   seconds and breach the ctest timeout.  Reduce it by 10x so the test still
+   exercises the same logic but completes in ~6 real seconds.  */
+#ifndef NX_PATH_MTU_INCREASE_WAIT_INTERVAL
+#define NX_PATH_MTU_INCREASE_WAIT_INTERVAL   60
+#endif
 
 /* Define the extension to hold the control block for 64-bit mode.  */
 #define NX_THREAD_EXTENSION_PTR_SET(a, b)                   { \
@@ -84,4 +88,3 @@
                                                             }
 
 #endif
-

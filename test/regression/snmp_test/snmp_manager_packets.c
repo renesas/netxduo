@@ -1,4 +1,15 @@
-/* Frame (83 bytes) SNMPv2 GET REQUEST 
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+/* Frame (83 bytes) SNMPv2 GET REQUEST
     community: public
     data: get-request (0)
 */           
@@ -14,7 +25,7 @@ const unsigned char simple_get_query_pkt[42] = {
 int simple_get_query_size = 42;
 
 
-/* Frame (81 bytes) SNMPv2 GET NEXT REQUEST 
+/* Frame (81 bytes) SNMPv2 GET NEXT REQUEST
     community: public
     data: get-next request (1)
 */
@@ -30,7 +41,7 @@ const unsigned char simple_get_next_query_pkt[42] = {
 int simple_get_next_query_size = 42;
 
 
-/* Frame (76 bytes) SNMPv2 GET BULK REQUEST 
+/* Frame (76 bytes) SNMPv2 GET BULK REQUEST
     community: public
     data: getBulkRequest (5)
         getBulkRequest
@@ -47,7 +58,7 @@ const unsigned char simple_get_bulk_query_pkt[42] = {
 
 int simple_get_bulk_query_size = 42;
 
-/* Frame (83 bytes) SNMPv2 GET REQUEST for unknown item 
+/* Frame (83 bytes) SNMPv2 GET REQUEST for unknown item
     community: public
     data: get-request (0)
 */           

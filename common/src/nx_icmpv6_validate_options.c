@@ -1,13 +1,13 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
 
 /**************************************************************************/
@@ -36,7 +36,7 @@
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_icmpv6_validate_options                         PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yuxin Zhou, Microsoft Corporation                                   */
@@ -66,14 +66,6 @@
 /*    _nx_icmpv6_validate_neighbor_messages                               */
 /*    _nx_icmpv6_validate_ra                                              */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Yuxin Zhou               Initial Version 6.0           */
-/*  09-30-2020     Yuxin Zhou               Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_icmpv6_validate_options(NX_ICMPV6_OPTION *option, INT length, INT additional_check)
 {
@@ -81,8 +73,23 @@ UINT _nx_icmpv6_validate_options(NX_ICMPV6_OPTION *option, INT length, INT addit
 UINT option_len;
 
     /* Parse all option headers from the ICMPv6 header. */
+    /* GHSA-rf32-h832-hg8r:
+       Verify that the length is at least 2 to cover nx_icmpv6_option_length and
+       nx_icmpv6_option_type.
+       That bound stopped with one or two bytes still unexamined, and the test after
+       the loop only rejected a negative remainder, so an option area sized to leave
+       such a tail was reported valid. Every consumer then read an option header at
+       that tail. Every byte must be accounted for: the loop runs while any length
+       remains, a remainder too short to hold an option header is rejected inside it,
+       and the area has to divide exactly into whole options. */
     while (length > 0)
     {
+        /* A remainder this short cannot hold an option header. */
+        if (length < 2)
+        {
+            return(NX_NOT_SUCCESSFUL);
+        }
+
         /* Verify that the option length is not zero. */
         if (option -> nx_icmpv6_option_length == 0)
         {
@@ -105,7 +112,7 @@ UINT option_len;
         option = (NX_ICMPV6_OPTION *)NX_UCHAR_POINTER_ADD(option, option_len);
     }
 
-    if (length < 0)
+    if (length != 0)
     {
 
         /* Invalid packet length. */

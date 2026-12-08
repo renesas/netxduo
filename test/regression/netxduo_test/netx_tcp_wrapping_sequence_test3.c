@@ -1,10 +1,21 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the wrapping of TX sequence numbers.  */
 /* Client sends two packets with sequences:
  *      0xFFFFFFFF ~ 0x0000000E, length is 16,
- *      0x0000000F ~ 0x0000001E, length is 16. 
+ *      0x0000000F ~ 0x0000001E, length is 16.
  * The seconds packet is dropped.
- * Server will ACK 0x0000000F. 
- * 
+ * Server will ACK 0x0000000F.
+ *
  * Packets like following.
  *
  *     |        |            |

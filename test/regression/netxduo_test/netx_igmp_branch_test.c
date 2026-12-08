@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on the code coverage for IGMP functions,
  * _nx_igmp_packet_receive
  *_nx_igmp_multicast_check
@@ -198,7 +209,7 @@ UINT        packet_available;
 
 
 
-    /* Test _nx_igmp_multicast_interface_leave_internal 
+    /* Test _nx_igmp_multicast_interface_leave_internal
      173         [ -  + ]:         42 :                 if (ip_ptr -> nx_ip_igmp_router_version == NX_IGMP_HOST_VERSION_1)
      174                 :            :                 {
      177                 :          0 :                     tx_mutex_put(&(ip_ptr -> nx_ip_protection));

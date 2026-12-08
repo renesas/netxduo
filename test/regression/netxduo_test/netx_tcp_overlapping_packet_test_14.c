@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on overlapping TCP data packets.  */
 
 #include   "tx_api.h"
@@ -179,7 +190,7 @@ ULONG          seq1, seq2;
         error_counter++;
 
     /* Fill in the packet with data.      */
-    /* The full message to send is: 11122222333333344444444 
+    /* The full message to send is: 11122222333333344444444
                     Packet 1 sends: 111
                     Packet 2 sends: 111222223333333
                     Packet 3 sends:    22222333333344444444 */

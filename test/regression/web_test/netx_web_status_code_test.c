@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This case tests basic GET method. */
 #include    "tx_api.h"
 #include    "nx_api.h"
@@ -76,6 +87,7 @@ static NX_WEB_HTTP_CLIENT_STATUS_MAP test_status_maps[] =
     {"415",    NX_WEB_HTTP_STATUS_CODE_UNSUPPORTED_MEDIA},
     {"416",    NX_WEB_HTTP_STATUS_CODE_RANGE_NOT_SATISFY},
     {"417",    NX_WEB_HTTP_STATUS_CODE_EXPECTATION_FAILED},
+    {"429",    NX_WEB_HTTP_STATUS_CODE_TOO_MANY_REQUESTS},
     {"500",    NX_WEB_HTTP_STATUS_CODE_INTERNAL_ERROR},
     {"501",    NX_WEB_HTTP_STATUS_CODE_NOT_IMPLEMENTED},
     {"502",    NX_WEB_HTTP_STATUS_CODE_BAD_GATEWAY},

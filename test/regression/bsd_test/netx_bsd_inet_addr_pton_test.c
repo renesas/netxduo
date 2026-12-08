@@ -1,3 +1,15 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+// Portions of this file were generated with AI assistance.
+
 /* This NetX test concentrates on the basic BSD utility function, inet_addr and inet_pton which
    both call inet_aton for converting addresses into a in_addr numeric format.  */
 
@@ -98,7 +110,7 @@ UINT    status;
         error_counter++;
 
     status = inet_pton(AF_INET,  ipv4_addr_str1, ipv4_addr);
-    if((status != 1) && (memcmp(ipv4_addr, ipv4_addr_num1, 4) != 0 ))
+    if ((status != 1) || (memcmp(ipv4_addr, ipv4_addr_num1, 4) != 0))
         error_counter++;
 
     status = inet_pton(AF_INET,  ipv4_addr_str2, ipv4_addr);

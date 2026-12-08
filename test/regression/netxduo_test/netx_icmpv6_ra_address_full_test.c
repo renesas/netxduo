@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* Test processing of solicitated RA. */
 
 #include    "nx_api.h"   
@@ -24,8 +35,8 @@ extern VOID    test_control_return(UINT status);
 extern VOID    _nx_ram_network_driver_1500(struct NX_IP_DRIVER_STRUCT *driver_req);
 
 /* RA packet.
- * destination: 0xfe80::1. 
- * reachable time: 1ms. 
+ * destination: 0xfe80::1.
+ * reachable time: 1ms.
  * retrans timer: 1ms. */
 static char ra_pkt[] = {
 0x33, 0x33, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, /* 33...... */

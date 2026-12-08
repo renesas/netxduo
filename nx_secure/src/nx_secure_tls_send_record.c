@@ -1,14 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
+// Portions of this file were generated with AI assistance.
 
 /**************************************************************************/
 /**************************************************************************/
@@ -74,28 +75,6 @@
 /*    _nx_secure_tls_session_receive_records                              */
 /*                                          Receive TLS records           */
 /*    _nx_secure_tls_session_send           Send session packet           */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s), and      */
-/*                                            fixed race condition for    */
-/*                                            multithread transmission,   */
-/*                                            resulting in version 6.1    */
-/*  06-02-2021     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1.7  */
-/*  08-02-2021     Timothy Stapko           Modified comment(s),          */
-/*                                            used wait forever on        */
-/*                                            transmission mutex,         */
-/*                                            resulting in version 6.1.8  */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s),          */
-/*                                            improved internal logic,    */
-/*                                            resulting in version 6.1.11 */
-/*  07-29-2022     Yuxin Zhou               Modified comment(s), and      */
-/*                                            checked seq number overflow,*/
-/*                                            resulting in version 6.1.12 */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_tls_send_record(NX_SECURE_TLS_SESSION *tls_session, NX_PACKET *send_packet,
@@ -352,7 +331,9 @@ NX_PACKET *current_packet;
     status = nx_tcp_socket_send(tls_session -> nx_secure_tls_tcp_socket, send_packet, wait_option);
 
 #ifdef NX_SECURE_KEY_CLEAR
-    if (tls_session -> nx_secure_tls_local_session_active)
+    /* On success the chain belongs to the TCP layer, which may already have released
+       it: clear it only when the send failed and the caller still owns it. */
+    if ((status != NX_SUCCESS) && (tls_session -> nx_secure_tls_local_session_active))
     {
 
         /* Clear all data in chained packet. */

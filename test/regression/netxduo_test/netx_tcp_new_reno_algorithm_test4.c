@@ -1,7 +1,18 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* This NetX test concentrates on fast retransmit.  */
     
 /* Procedure:
-1. Client connect with Server. The sequence number of client is modified to the edge of 32 bit number. 
+1. Client connect with Server. The sequence number of client is modified to the edge of 32 bit number.
 2. Client send five segments to Server.
 3. Drop the first segment in the driver.
 4. Server send three duplicate ACKs with acknowledgment number as the sequence number of first segment.

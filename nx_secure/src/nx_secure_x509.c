@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -23,6 +25,7 @@
 #define NX_SECURE_SOURCE_CODE
 
 #include "nx_secure_x509.h"
+#include "nx_crypto_rsa.h"
 
 static UINT _nx_secure_x509_parse_cert_data(const UCHAR *buffer, ULONG length,
                                             UINT *bytes_processed, NX_SECURE_X509_CERT *cert);
@@ -94,20 +97,6 @@ static UINT _nx_secure_x509_extract_oid_data(const UCHAR *buffer, UINT oid, UINT
 /*                                          Process server certificate    */
 /*    _nx_secure_x509_certificate_initialize                              */
 /*                                          Initialize certificate        */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  04-02-2021     Timothy Stapko           Modified comment(s),          */
-/*                                            removed dependency on TLS,  */
-/*                                            resulting in version 6.1.6  */
-/*  04-25-2022     Timothy Stapko           Modified comment(s),          */
-/*                                            added parameter checking,   */
-/*                                            resulting in version 6.1.11 */
 /*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_x509_certificate_parse(const UCHAR *buffer, UINT length, UINT *bytes_processed,
@@ -283,18 +272,6 @@ UINT         status;
 /*                                                                        */
 /*    _nx_secure_x509_parse_public_key      Parse public key in           */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  04-25-2022     Timothy Stapko           Modified comment(s),          */
-/*                                            removed parameter checking, */
-/*                                            improved internal logic,    */
-/*                                            resulting in version 6.1.11 */
-/*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_extract_oid_data(const UCHAR *buffer, UINT oid, UINT oid_param, ULONG length,
                                              UINT *bytes_processed, NX_SECURE_X509_CERT *cert)
@@ -365,6 +342,14 @@ NX_SECURE_EC_PUBLIC_KEY *ec_pubkey;
          * This is due to the modulus being encoded as an ASN.1 bit string, which may
          * require padding bits to get to a multiple of 8 for byte alignment. The byte
          * represents the number of padding bits, but in X509 it should always be 0. */
+        /* The modulus is used against fixed-size buffers throughout the crypto layer, all of them
+           dimensioned for NX_CRYPTO_MAX_RSA_MODULUS_SIZE. A key beyond that, or one whose INTEGER
+           carries no leading byte to skip, is refused here rather than at each use site. */
+        if ((tlv_length < 1) || ((tlv_length - 1) > (NX_CRYPTO_MAX_RSA_MODULUS_SIZE >> 3)))
+        {
+            return(NX_SECURE_X509_INVALID_PUBLIC_KEY);
+        }
+
         cert -> nx_secure_x509_public_key.rsa_public_key.nx_secure_rsa_public_modulus = tlv_data + 1;
         cert -> nx_secure_x509_public_key.rsa_public_key.nx_secure_rsa_public_modulus_length = (USHORT)(tlv_length - 1);
 
@@ -435,7 +420,7 @@ NX_SECURE_EC_PUBLIC_KEY *ec_pubkey;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data                     PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -479,14 +464,6 @@ NX_SECURE_EC_PUBLIC_KEY *ec_pubkey;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_certificate_parse     Extract public key data       */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_cert_data(const UCHAR *buffer, ULONG length,
@@ -655,7 +632,7 @@ UINT         status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_version                       PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -685,14 +662,6 @@ UINT         status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_version(const UCHAR *buffer, ULONG length, UINT *bytes_processed,
@@ -746,7 +715,7 @@ UINT         status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_serial_num                    PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -775,14 +744,6 @@ UINT         status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_serial_num(const UCHAR *buffer, ULONG length,
@@ -830,7 +791,7 @@ UINT         status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_signature_algorithm           PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -862,14 +823,6 @@ UINT         status;
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
 /*    _nx_secure_x509_certificate_parse     Extract public key data       */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_signature_algorithm(const UCHAR *buffer, ULONG length,
@@ -955,7 +908,7 @@ UCHAR        oid_found = NX_CRYPTO_FALSE;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_issuer                        PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -987,14 +940,6 @@ UCHAR        oid_found = NX_CRYPTO_FALSE;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_issuer(const UCHAR *buffer, ULONG length, UINT *bytes_processed,
@@ -1038,7 +983,7 @@ UINT         status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_validity                      PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -1070,14 +1015,6 @@ UINT         status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_validity(const UCHAR *buffer, ULONG length, UINT *bytes_processed,
@@ -1128,7 +1065,7 @@ const UCHAR *current_buffer;
         return(NX_SECURE_X509_UNEXPECTED_ASN1_TAG);
     }
 
-    cert -> nx_secure_x509_validity_format = tlv_type;
+    cert -> nx_secure_x509_not_before_validity_format = tlv_type;
     cert -> nx_secure_x509_not_before = tlv_data;
     cert -> nx_secure_x509_not_before_length = (USHORT)tlv_length;
 
@@ -1149,6 +1086,7 @@ const UCHAR *current_buffer;
         return(NX_SECURE_X509_UNEXPECTED_ASN1_TAG);
     }
 
+    cert -> nx_secure_x509_not_after_validity_format = tlv_type;
     cert -> nx_secure_x509_not_after = tlv_data;
     cert -> nx_secure_x509_not_after_length = (USHORT)tlv_length;
 
@@ -1161,7 +1099,7 @@ const UCHAR *current_buffer;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_subject                       PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -1193,14 +1131,6 @@ const UCHAR *current_buffer;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_subject(const UCHAR *buffer, ULONG length, UINT *bytes_processed,
@@ -1245,7 +1175,7 @@ UINT         status;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_public_key                    PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -1278,14 +1208,6 @@ UINT         status;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_public_key(const UCHAR *buffer, ULONG length,
@@ -1463,17 +1385,6 @@ UINT         status;
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s),          */
-/*                                            improved internal logic,    */
-/*                                            resulting in version 6.1.11 */
-/*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_unique_ids(const UCHAR *buffer, ULONG length,
                                              UINT *bytes_processed, NX_SECURE_X509_CERT *cert)
@@ -1579,7 +1490,7 @@ UINT         processed_id;
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_x509_parse_extensions                    PORTABLE C      */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -1611,14 +1522,6 @@ UINT         processed_id;
 /*  CALLED BY                                                             */
 /*                                                                        */
 /*    _nx_secure_x509_parse_cert_data       Parse certificate             */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
 /*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_extensions(const UCHAR *buffer, ULONG length,
@@ -1733,17 +1636,6 @@ UINT         status;
 /*                                                                        */
 /*    _nx_secure_x509_certificate_parse     Extract public key data       */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  05-19-2020     Timothy Stapko           Initial Version 6.0           */
-/*  09-30-2020     Timothy Stapko           Modified comment(s),          */
-/*                                            resulting in version 6.1    */
-/*  04-25-2022     Yuxin Zhou               Modified comment(s),          */
-/*                                            improved internal logic,    */
-/*                                            resulting in version 6.1.11 */
-/*                                                                        */
 /**************************************************************************/
 static UINT _nx_secure_x509_parse_signature_data(const UCHAR *buffer, ULONG length,
                                                  UINT *bytes_processed, NX_SECURE_X509_CERT *cert)
@@ -1771,6 +1663,14 @@ UINT         status;
     if (tlv_type != NX_SECURE_ASN_TAG_BIT_STRING || tlv_type_class != NX_SECURE_ASN_TAG_CLASS_UNIVERSAL)
     {
         return(NX_SECURE_X509_UNEXPECTED_ASN1_TAG);
+    }
+
+    /* The leading octet of the bit string holds the number of padding bits and is
+       skipped below. A bit string with no content octets therefore holds no
+       signature, and subtracting that octet from its length would wrap. */
+    if (tlv_length == 0)
+    {
+        return(NX_SECURE_X509_INVALID_CERTIFICATE);
     }
 
     /* Save off a pointer to the signature data and its length. */

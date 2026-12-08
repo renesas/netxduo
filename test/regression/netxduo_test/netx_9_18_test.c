@@ -1,6 +1,17 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 9.18 TCP, in ESTABLISHED state, MUST return to CLOSED state on RESET.  */
 
-/* RFC 793, Section 3.9, page 70, Event Processing. 
+/* RFC 793, Section 3.9, page 70, Event Processing.
 ESTABLISHED
 If the RST bit is set then, Users should receive an unsolicited general
 "connection reset" signal. Enter the CLOSED state, delete the TCB,

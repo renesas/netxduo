@@ -1,3 +1,16 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
+// Portions of this file were generated with AI assistance.
+
 /* This case tests multiple sessions. */
 #include    "tx_api.h"
 #include    "nx_api.h"
@@ -294,6 +307,9 @@ NX_PACKET       *recv_packet;
         error_counter++;
     }
 
+    /* Allow the server to time out and release the idle TLS session.  */
+    tx_thread_sleep(NX_WEB_HTTP_SERVER_TIMEOUT + NX_IP_PERIODIC_RATE);
+
 
     /* Create an HTTP client instance.  */
     status = nx_web_http_client_create(&my_client, "HTTP Client", &client_ip, &client_pool, 1536);
@@ -304,14 +320,14 @@ NX_PACKET       *recv_packet;
         error_counter++;
 
     status = nx_web_http_client_get_secure_start_extended(&my_client, &server_ip_address,
-                                                            NX_WEB_HTTPS_SERVER_PORT, "https://1.2.3.4/test.txt", sizeof("https://1.2.3.4/test.txt") - 1, 
+                                                            NX_WEB_HTTPS_SERVER_PORT, "https://1.2.3.4/test.txt", sizeof("https://1.2.3.4/test.txt") - 1,
                                                             "1.2.3.4", 7, "name", 4, "password", 8, 
                                                             tls_setup_callback, NX_WAIT_FOREVER);
     if (status)
         error_counter++;
 
     status = nx_web_http_client_get_secure_start_extended(&my_client_1, &server_ip_address,
-                                                            NX_WEB_HTTPS_SERVER_PORT, "https://1.2.3.4/test.txt", sizeof("https://1.2.3.4/test.txt") - 1, 
+                                                            NX_WEB_HTTPS_SERVER_PORT, "https://1.2.3.4/test.txt", sizeof("https://1.2.3.4/test.txt") - 1,
                                                             "1.2.3.4", 7, "name", 4, "password", 8, 
                                                             tls_setup_callback_1, NX_WAIT_FOREVER);
     if (status)
@@ -482,4 +498,3 @@ void    netx_web_multiple_sessions_timeout_test_application_define(void *first_u
     test_control_return(3);  
 }      
 #endif
-

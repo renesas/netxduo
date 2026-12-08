@@ -1,10 +1,21 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* 102.23 Slow start continues until TCP is halfway to where it was when congestion occurred.   */
 
 /* Procedure
    1. Connection.
    2. Client sends a data packet.
    3. Server receives the packet and replies an ACK packet.
-   4. Check cwnd += min(N, MSS). N is acked bytes. 
+   4. Check cwnd += min(N, MSS). N is acked bytes.
    5. Client sends a data packet again.
    6. Set ssthresh = cwnd - 10.
    7. Server starts congestion, after receives the packet, check cwnd = cwnd + MSS * MSS / cwnd.  */

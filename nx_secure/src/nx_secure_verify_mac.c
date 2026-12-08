@@ -1,13 +1,15 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
+
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -32,7 +34,7 @@ static UCHAR _received_hash[NX_SECURE_TLS_MAX_HASH_SIZE];
 /*  FUNCTION                                               RELEASE        */
 /*                                                                        */
 /*    _nx_secure_verify_mac                               PORTABLE C      */
-/*                                                           6.2.0        */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Yanwu Cai, Microsoft Corporation                                    */
@@ -70,12 +72,6 @@ static UCHAR _received_hash[NX_SECURE_TLS_MAX_HASH_SIZE];
 /*                                                                        */
 /*    _nx_secure_tls_verify_mac             Verify record MAC checksum    */
 /*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  10-31-2022     Yanwu Cai                Initial Version 6.2.0         */
-/*                                                                        */
 /**************************************************************************/
 UINT _nx_secure_verify_mac(const NX_SECURE_TLS_CIPHERSUITE_INFO *ciphersuite, UCHAR *mac_secret, ULONG sequence_num[NX_SECURE_TLS_SEQUENCE_NUMBER_SIZE],
                            UCHAR *header_data, USHORT header_length, NX_PACKET *packet_ptr, ULONG offset, UINT *length,
@@ -94,40 +90,17 @@ ULONG  bytes_copied;
     /* Get the hash size and MAC secret for our current session. */
     hash_size = ciphersuite -> nx_secure_tls_hash_size;
 
-    /* Check for 0-length records. With nothing to hash, don't continue to hash generation. */
-    if (hash_size >= *length)
+    /* Check that the record contains the complete MAC. */
+    if (hash_size > *length)
     {
-
-        if (header_data[0] == (UCHAR)(NX_SECURE_TLS_APPLICATION_DATA) &&
-            *length == hash_size)
-        {
-            /* BEAST attack mitigation. In TLS 1.0 and SSLv3, the implicit IV enables the BEAST
-               attack. Some implementations counter the attack by sending an empty record which
-               has the effect of resetting the IVs. We normally don't allow empty records since there
-               is no data to hash, but in this case we want to allow it. */
-            *length = 0;
-
-            /* Increment the sequence number. */
-            if ((sequence_num[0] + 1) == 0)
-            {
-                /* Check for overflow of the 32-bit unsigned number. */
-                sequence_num[1]++;
-
-                if (sequence_num[1] == 0)
-                {
-
-                    /* Check for overflow of the 64-bit unsigned number. As it should not reach here
-                       in practical, we return a general error to prevent overflow theoretically. */
-                    return(NX_NOT_SUCCESSFUL);
-                }
-
-            }
-            sequence_num[0]++;
-
-            return(NX_SUCCESS);
-        }
-
         /* The record data was smaller than the selected hash... Error. */
+        return(NX_SECURE_TLS_HASH_MAC_VERIFY_FAILURE);
+    }
+
+    /* TLS permits zero-length application data, but other record types must contain data. */
+    if ((*length == hash_size) &&
+        (header_data[0] != (UCHAR)(NX_SECURE_TLS_APPLICATION_DATA)))
+    {
         return(NX_SECURE_TLS_HASH_MAC_VERIFY_FAILURE);
     }
 
@@ -211,4 +184,3 @@ ULONG  bytes_copied;
         return(NX_SECURE_TLS_HASH_MAC_VERIFY_FAILURE);
     }
 }
-

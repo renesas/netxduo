@@ -1,3 +1,14 @@
+/***************************************************************************/
+/* Copyright (c) 2024 Microsoft Corporation                                */
+/* Copyright (c) 2026 Eclipse ThreadX contributors                         */
+/*                                                                         */
+/* This program and the accompanying materials are made available under    */
+/* the terms of the MIT License which is available at                      */
+/* https://opensource.org/licenses/MIT.                                    */
+/*                                                                         */
+/* SPDX-License-Identifier: MIT                                            */
+/***************************************************************************/
+
 /* Testing the multiple interface DHCP Client */
 
 /* This is the DHCP Client that will run on both interfaces independently.
@@ -5,8 +16,8 @@
    There are two DHCP Client threads that independently activate the DHCP Client on
    the primary or secondary interface. When they reach the bound state, each interface Client
    deactivates the DHCP Client process and the DHCP Client goes back to the NOT STARTED state.
- 
-   There is one server thread handling DHCP Client messages on both interfaces. 
+
+   There is one server thread handling DHCP Client messages on both interfaces.
 */
 
 
@@ -217,7 +228,7 @@ static int offer_response1_size = 300;
 /* Frame (342 bytes) */
 static char ack_response1[300] = {
 
-//0x02, 0x01, 0x06, 0x00, 0x2a, 0x3e, 0xF0, 0x1D, 
+//0x02, 0x01, 0x06, 0x00, 0x2a, 0x3e, 0xF0, 0x1D,
 #ifdef __PRODUCT_NETXDUO__
 0x02, 0x01, 0x06, 0x00, 0x2a, 0x3e, 0xF0, 0x1D, 
 #else

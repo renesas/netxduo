@@ -1,13 +1,13 @@
-/**************************************************************************/
-/*                                                                        */
-/*       Copyright (c) Microsoft Corporation. All rights reserved.        */
-/*                                                                        */
-/*       This software is licensed under the Microsoft Software License   */
-/*       Terms for Microsoft Azure RTOS. Full text of the license can be  */
-/*       found in the LICENSE file at https://aka.ms/AzureRTOS_EULA       */
-/*       and in the root directory of this software.                      */
-/*                                                                        */
-/**************************************************************************/
+/***************************************************************************
+ * Copyright (c) 2024 Microsoft Corporation
+ * Copyright (c) 2025-present Eclipse ThreadX Contributors
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the MIT License which is available at
+ * https://opensource.org/licenses/MIT.
+ *
+ * SPDX-License-Identifier: MIT
+ **************************************************************************/
 
 
 /**************************************************************************/
@@ -26,7 +26,7 @@
 /*  COMPONENT DEFINITION                                   RELEASE        */
 /*                                                                        */
 /*    nx_crypto_port.h                                   Linux/GNU        */
-/*                                                           6.1          */
+/*                                                           6.4.3        */
 /*  AUTHOR                                                                */
 /*                                                                        */
 /*    Timothy Stapko, Microsoft Corporation                               */
@@ -35,12 +35,6 @@
 /*                                                                        */
 /*    This file contains data type definitions for the NetX Security      */
 /*    Encryption component.                                               */
-/*                                                                        */
-/*  RELEASE HISTORY                                                       */
-/*                                                                        */
-/*    DATE              NAME                      DESCRIPTION             */
-/*                                                                        */
-/*  09-30-2020     Timothy Stapko           Initial Version 6.1           */
 /*                                                                        */
 /**************************************************************************/
 
@@ -73,6 +67,13 @@ typedef long                                      LONG;
 typedef unsigned long                             ULONG;
 typedef short                                     SHORT;
 typedef unsigned short                            USHORT;
+#endif
+
+/* An integer wide enough to hold a pointer.  ThreadX defines this, and the
+   crypto sources use it to align a scratch pointer; a standalone build has no
+   ThreadX, so it is defined here under the same guard ThreadX uses.  */
+#ifndef ALIGN_TYPE_DEFINED
+#define ALIGN_TYPE                                ULONG
 #endif
 
 #endif /* NX_CRYPTO_STANDALONE_ENABLE */
